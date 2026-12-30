@@ -1,0 +1,293 @@
+% !TEX program = pdflatex
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------- Pakete ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{pifont}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+\usepackage{csquotes}
+
+% ---------- Theme ----------
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamercolor{structure}{fg=blue!60!black}
+\setbeamercolor{block title}{bg=blue!15,fg=black}
+\setbeamercolor{block body}{bg=blue!5,fg=black}
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+
+% ---------- Symbole ----------
+\newcommand{\ok}{\textcolor{green!50!black}{\ding{51}}}
+\newcommand{\todo}{\textcolor{red!70!black}{\ding{55}}}
+
+% ---------- Titel ----------
+\title[Digitale Versicherungsplattform]{Die digitale Versicherungsplattform}
+\subtitle{Ihr Vorteil im Verkauf -- verständlich erklärt}
+\author{Platform Engineering Insurance}
+\date{\today}
+
+\begin{document}
+	
+	% ============================================================
+	\begin{frame}
+		\titlepage
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Agenda}
+		\tableofcontents
+	\end{frame}
+	
+	% ============================================================
+	\section{Warum eine neue Plattform?}
+	
+	\begin{frame}{Was bremst heute den Vertrieb?}
+		\small
+		\begin{itemize}
+			\item Lange Wartezeiten bei Angeboten und Beitragsauskünften
+			\item Viele Systeme, doppelte Erfassung, Rückfragen per E-Mail
+			\item Manuelle Prüfungen und unterschiedliche Zahlenstände
+			\item Wenig Transparenz beim Status von Änderungen und Schäden
+		\end{itemize}
+		
+		\vspace{0.4cm}
+		\begin{block}{Das Ziel}
+			Schnellere Angebote, verlässliche Beiträge und eine nachvollziehbare Bearbeitung -- damit Sie sich auf das Kundengespräch konzentrieren können.
+		\end{block}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Was ist die Plattform?}
+		\begin{block}{Ein Satz fürs Gespräch}
+			Die Plattform ist ein \textbf{digitaler Assistent im Hintergrund}: Sie prüft Daten, rechnet Beiträge und hält Ergebnisse sicher fest -- ohne dass Sie sich um Technik kümmern müssen.
+		\end{block}
+		
+		\vspace{0.3cm}
+		\begin{center}
+			\small
+			\begin{tabular}{@{}l p{0.68\linewidth}@{}}
+				\toprule
+				\textbf{Baustein} & \textbf{Einfach erklärt} \\
+				\midrule
+				PostgreSQL & Das sichere Archiv für Verträge, Beiträge und Schäden \\
+				Spring Boot & Der Empfang: nimmt Anfragen entgegen und antwortet \\
+				Apache Spark & Die Rechenmaschine für große Datenmengen \\
+				Python & Der Assistent, der Abläufe steuert und auswertet \\
+				\bottomrule
+			\end{tabular}
+		\end{center}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{So arbeiten die Bausteine zusammen}
+		\begin{center}
+			\resizebox{0.95\linewidth}{!}{%
+				\begin{tikzpicture}[
+					node distance=1.3cm and 1.8cm,
+					box/.style={rectangle, draw, rounded corners, fill=blue!8,
+						minimum width=3.2cm, minimum height=1.1cm,
+						align=center, font=\small},
+					arr/.style={-{Latex[length=3mm]}, thick}
+					]
+					\node[box] (bestand) {Bestandssysteme\\msg.Life / Legacy};
+					\node[box, right=of bestand] (plattform) {Digitale Plattform\\prüft, rechnet,\\speichert};
+					\node[box, right=of plattform] (vertrieb) {Ihre Verkaufs-\\anwendungen};
+					\draw[arr] (bestand) -- node[above, font=\scriptsize] {Daten} (plattform);
+					\draw[arr] (plattform) -- node[above, font=\scriptsize] {Ergebnisse} (vertrieb);
+			\end{tikzpicture}}
+		\end{center}
+		
+		\vspace{0.2cm}
+		\small
+		\begin{itemize}
+			\item Sie arbeiten weiter in Ihrer gewohnten Oberfläche.
+			\item Die Plattform liefert im Hintergrund geprüfte Ergebnisse.
+			\item Keine doppelte Erfassung, keine manuellen Rückfragen.
+		\end{itemize}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Integration in Ihre Systeme}
+		\begin{columns}[T]
+			\begin{column}{0.48\linewidth}
+				\begin{block}{msg.Life-Umfeld}
+					\small
+					\begin{itemize}
+						\item Bestandsverwaltung Leben/Rente
+						\item Serviceorientierte Schnittstellen
+						\item Mandantenfähig, mehrsprachig, mehrwährungsfähig
+					\end{itemize}
+				\end{block}
+			\end{column}
+			\begin{column}{0.48\linewidth}
+				\begin{block}{Allianz-Umfeld}
+					\small
+					\begin{itemize}
+						\item Moderne Backend-Architekturen
+						\item Cloud- und Datenplattformen
+						\item Skalierbare Batch-Verarbeitung
+					\end{itemize}
+				\end{block}
+			\end{column}
+		\end{columns}
+		
+		\vspace{0.3cm}
+		\begin{exampleblock}{Für den Vertrieb}
+			Die Plattform ist kein neues Frontend, das Sie lernen müssen. Sie ergänzt Ihre bestehenden Anwendungen und liefert verlässliche Daten.
+		\end{exampleblock}
+	\end{frame}
+	
+	% ============================================================
+	\section{Ihr Nutzen im Verkauf}
+	
+	\begin{frame}{Nutzen auf einen Blick}
+		\small
+		\begin{itemize}
+			\item \ok{} \textbf{Schnellere Angebote:} Beiträge und Konditionen liegen schneller vor.
+			\item \ok{} \textbf{Verlässliche Zahlen:} Weniger Rückfragen, weniger Missverständnisse.
+			\item \ok{} \textbf{Schnellere Policierung:} Änderungen laufen automatisiert durch.
+			\item \ok{} \textbf{Transparente Statusabfragen:} Sie sehen, wo ein Vorgang steht.
+			\item \ok{} \textbf{Mehr Zeit für den Kunden:} Weniger Verwaltung, mehr Beratung.
+		\end{itemize}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Beispiel: Beitragsänderung}
+		\small
+		\begin{enumerate}
+			\item Kunde ruft an und möchte den Beitrag anpassen.
+			\item Sie erfassen die Änderung in Ihrer gewohnten Anwendung.
+			\item Die Plattform prüft die Daten und rechnet den neuen Beitrag.
+			\item Bestätigung und Schreiben werden automatisch vorbereitet.
+			\item Sie sehen den Status und können dem Kunden sofort Auskunft geben.
+		\end{enumerate}
+		
+		\vspace{0.3cm}
+		\begin{block}{Ergebnis}
+			Statt auf eine manuelle Prüfung zu warten, erhalten Sie eine schnelle und nachvollziehbare Auskunft.
+		\end{block}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Beispiel: Schadenmeldung}
+		\small
+		\begin{enumerate}
+			\item Schadenmeldung geht ein.
+			\item Die Plattform prüft Vertragsdaten und Zuständigkeiten.
+			\item Fehlende Angaben werden erkannt und gezielt nachgefragt.
+			\item Der Vorgang wird transparent für die Bearbeitung bereitgestellt.
+			\item Sie können den Kunden über den Status informieren.
+		\end{enumerate}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Vorher und Nachher}
+		\begin{columns}[T]
+			\begin{column}{0.48\linewidth}
+				\begin{block}{Vorher}
+					\small
+					\begin{itemize}
+						\item Rückfragen per E-Mail
+						\item Warten auf manuelle Prüfung
+						\item Unterschiedliche Zahlenstände
+						\item Wenig Transparenz
+					\end{itemize}
+				\end{block}
+			\end{column}
+			\begin{column}{0.48\linewidth}
+				\begin{block}{Nachher}
+					\small
+					\begin{itemize}
+						\item Schnelle Auskunft im System
+						\item Automatische Prüfung
+						\item Verlässliche Beiträge
+						\item Nachvollziehbarer Status
+					\end{itemize}
+				\end{block}
+			\end{column}
+		\end{columns}
+	\end{frame}
+	
+	% ============================================================
+	\section{Sicherheit und Regulatorik}
+	
+	\begin{frame}{Sicherheit -- Ihr Vertrauensargument}
+		\small
+		\begin{itemize}
+			\item \textbf{DORA:} IKT-Risikomanagement und Dienstleistersteuerung sind berücksichtigt.
+			\item \textbf{DSGVO:} Datenschutz und Zweckbindung sind eingeplant.
+			\item \textbf{GoBD:} Revisionssichere Aufbewahrung und Nachvollziehbarkeit.
+			\item \textbf{Audit-Trail:} Änderungen sind nachvollziehbar dokumentiert.
+		\end{itemize}
+		
+		\vspace{0.3cm}
+		\begin{alertblock}{Für das Kundengespräch}
+			Wir können belegen, wer wann was geändert hat -- und die Daten bleiben geschützt.
+		\end{alertblock}
+	\end{frame}
+	
+	% ============================================================
+	\section{Nächste Schritte}
+	
+	\begin{frame}{Argumente für das Kundengespräch}
+		\small
+		\begin{itemize}
+			\item \enquote{Wir können Ihnen schnell und verlässlich Auskunft geben.}
+			\item \enquote{Ihre Beitragsanpassung wird automatisch geprüft.}
+			\item \enquote{Sie erhalten transparente Informationen zum Status.}
+			\item \enquote{Die Daten sind sicher und nachvollziehbar dokumentiert.}
+		\end{itemize}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Roadmap}
+		\small
+		\begin{enumerate}
+			\item \textbf{Pilot:} Test mit ausgewählten Vorgängen und Teams.
+			\item \textbf{Schulung:} Kurze Einweisung in die neuen Abläufe.
+			\item \textbf{Feedback:} Rückmeldungen aus dem Vertrieb einarbeiten.
+			\item \textbf{Rollout:} Schrittweise Ausweitung auf weitere Bereiche.
+		\end{enumerate}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Zusammenfassung}
+		\begin{block}{Drei Punkte für den Alltag}
+			\small
+			\begin{itemize}
+				\item \textbf{Schneller:} Angebote und Auskünfte ohne lange Wartezeiten.
+				\item \textbf{Verlässlicher:} Geprüfte Beiträge und nachvollziehbare Ergebnisse.
+				\item \textbf{Sicherer:} Datenschutz und Regulatorik sind mitgedacht.
+			\end{itemize}
+		\end{block}
+		
+		\vspace{0.3cm}
+		\begin{center}
+			\large Die Plattform arbeitet im Hintergrund -- Sie behalten die Kundenbeziehung.
+		\end{center}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Fragen?}
+		\begin{center}
+			\Huge Fragen?
+		\end{center}
+		
+		\vspace{0.5cm}
+		\begin{center}
+			\small
+			Kontakt: Platform Engineering Insurance\\
+			\texttt{platform-engineering@example.com}
+		\end{center}
+	\end{frame}
+	
+\end{document}
