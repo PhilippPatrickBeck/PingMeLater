@@ -1,0 +1,1286 @@
+% !TEX program = pdflatex
+\documentclass[11pt,a4paper]{report}
+
+% ---------- Pakete ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{geometry}
+\geometry{margin=2.2cm, headheight=14pt}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, calc}
+\usepackage{dirtree}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{pifont}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage{csquotes}
+\usepackage{hyperref}
+
+\setlength{\emergencystretch}{3em}
+\tolerance=1000
+\hbadness=10000
+\renewcommand{\arraystretch}{1.15}
+
+\hypersetup{
+	colorlinks=true,
+	linkcolor=blue!60!black,
+	urlcolor=blue!60!black,
+	citecolor=blue!60!black,
+	bookmarksnumbered=true,
+	pdftitle={Entwicklerhandbuch Versicherungsplattform: Spark, Spring Boot, PostgreSQL und Python},
+	pdfauthor={Platform Engineering Insurance}
+}
+
+% ---------- Kopf- und Fußzeile ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Entwicklerhandbuch Versicherungsplattform}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Farben ----------
+\definecolor{codegray}{gray}{0.95}
+\definecolor{codecomment}{RGB}{0,120,0}
+\definecolor{codekeyword}{RGB}{0,0,170}
+\definecolor{codestring}{RGB}{180,90,0}
+
+% ---------- Listings ----------
+\lstset{
+	basicstyle=\ttfamily\footnotesize,
+	backgroundcolor=\color{codegray},
+	breaklines=true,
+	columns=fullflexible,
+	keepspaces=true,
+	frame=single,
+	rulecolor=\color{gray!50},
+	numbers=left,
+	numberstyle=\tiny\color{gray},
+	keywordstyle=\color{codekeyword}\bfseries,
+	commentstyle=\color{codecomment}\ttfamily,
+	stringstyle=\color{codestring},
+	showstringspaces=false,
+	tabsize=2,
+	captionpos=b,
+	extendedchars=true,
+	literate={ä}{{\"a}}1 {ö}{{\"o}}1 {ü}{{\"u}}1 {ß}{{\ss}}1
+}
+
+\lstdefinelanguage{yaml}{
+	morekeywords={true,false,null,on,off},
+	sensitive=false,
+	comment=[l]{\#},
+	morestring=[b]',
+	morestring=[b]"
+}
+
+\newcommand{\ok}{\textcolor{green!55!black}{\ding{51}}}
+\newcommand{\fail}{\textcolor{red!75!black}{\ding{55}}}
+
+% ---------- Boxen ----------
+\newtcolorbox{bestpractice}[1]{
+	colback=green!4!white, colframe=green!50!black,
+	fonttitle=\bfseries, title=Best Practice: #1, breakable
+}
+\newtcolorbox{warnbox}[1]{
+	colback=red!4!white, colframe=red!60!black,
+	fonttitle=\bfseries, title=Warnung: #1, breakable
+}
+\newtcolorbox{decision}[1]{
+	colback=blue!4!white, colframe=blue!60!black,
+	fonttitle=\bfseries, title=Entscheidung: #1, breakable
+}
+\newtcolorbox{regbox}[1]{
+	colback=orange!4!white, colframe=orange!70!black,
+	fonttitle=\bfseries, title=Regulatorik: #1, breakable
+}
+
+% ---------- Titel ----------
+\title{\textbf{Entwicklerhandbuch Versicherungsplattform}\\[0.3em]
+	\large Referenzarchitektur und Betriebshandbuch für\\
+	Apache Spark, Spring Boot, PostgreSQL und Python\\
+	im Kontext von msg.Life und Allianz}
+\author{Platform Engineering Insurance}
+\date{\today}
+
+\begin{document}
+	
+	\pagestyle{empty}
+	\hypersetup{pageanchor=false}
+	\maketitle
+	\tableofcontents
+	\clearpage
+	\hypersetup{pageanchor=true}
+	\pagenumbering{arabic}
+	\pagestyle{fancy}
+	
+	% ============================================================
+	\chapter{Einordnung und Ziele}
+	% ============================================================
+	
+	\section{Zweck}
+	Dieses Dokument beschreibt die \textbf{Referenzimplementierung einer Daten- und Integrationsplattform} für Versicherungssoftware. Sie dient als technische Grundlage für Entwicklungsteams, die im Umfeld von \textbf{msg.Life} (Bestandsverwaltung Leben/Rente) und \textbf{Allianz} (Konzern-IT, Cloud- und Datenplattformen) arbeiten. Der Fokus liegt auf der Verarbeitung von Bestands-, Beitrags- und Schadendaten mit PostgreSQL, Spring Boot, PySpark und Python.
+	
+	\section{Typische Einsatzszenarien}
+	\begin{itemize}[leftmargin=*]
+		\item \textbf{Bestandsverwaltung:} Massenbearbeitung von Verträgen (Beitragsänderung, Arbeitgeberwechsel, Policierung) im Kollektivgeschäft.\cite{msgLifeGroup}
+		\item \textbf{Beitragsverarbeitung:} Inkasso, Exkasso und Abstimmung von Zahlungseingängen.
+		\item \textbf{Schadenbearbeitung:} Batch- und Near-Real-Time-Verarbeitung von Schadenmeldungen.
+		\item \textbf{Aktuarielle Berechnungen:} Datenaufbereitung für Reserven, Stress-Tests und Pricing.
+		\item \textbf{Reporting:} Bereitstellung konsolidierter Daten für Controlling, IFRS 17 und Aufsicht.
+	\end{itemize}
+	
+	\section{Abgrenzung}
+	\begin{itemize}[leftmargin=*]
+		\item \textbf{In Scope:} Architektur, Datenmodell, lokale Entwicklung, CI/CD, Teststrategie, Security, Observability, Deployment, Runbook.
+		\item \textbf{Out of Scope:} vollständige Fachkonzepte einzelner Sparten, UI-Design, detaillierte aktuarielle Modelle.
+	\end{itemize}
+	
+	\section{Nicht-funktionale Anforderungen (NFRs)}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Kategorie} & \textbf{Zielgröße / Prinzip} \\
+			\midrule
+			Verfügbarkeit & API-Ziel 99{,}9\,\% im Monat; Batch-Fenster außerhalb der Kernzeiten \\
+			Latenz & p95 der Lese-API $<$ 200\,ms bei normaler Last \\
+			Durchsatz & Verarbeitung von 10\,Mio.\ Vertragszeilen in unter 15\,Minuten \\
+			Skalierung & Horizontale Skalierung der Spark-Jobs über Kubernetes-Executor \\
+			Integrität & Idempotente Jobs, transaktionale Schreibvorgänge, Constraints in der DB \\
+			Security & OIDC/JWT, Least-Privilege-DB-Rollen, keine Secrets im Repository \\
+			Observability & Strukturierte Logs, Prometheus-Metriken, OpenTelemetry-Traces \\
+			Auditierbarkeit & Revisionssichere Protokollierung, Nachvollziehbarkeit von Änderungen \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	% ============================================================
+	\chapter{Domänenmodell Versicherung}
+	% ============================================================
+	
+	\section{Kernentitäten}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Entität} & \textbf{Beschreibung} \\
+			\midrule
+			Vertrag (Policy) & Rechtlicher Rahmen eines Versicherungsverhältnisses \\
+			Deckung (Coverage) & Versicherter Risikoumfang, Bedingungen und Ausschlüsse \\
+			Beitrag (Premium) & Zahlungsstrom, Fälligkeiten, Inkasso/Exkasso \\
+			Schaden (Claim) & Schadenmeldung, Prüfung, Regulierung, Zahlung \\
+			Partner & Natürliche oder juristische Person (Versicherungsnehmer, Vermittler) \\
+			Kollektiv & Zusammenfassung von Einzelverträgen unter einer Rahmenvereinbarung \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{Beispiel: Vertrags- und Beitragsdaten}
+	\begin{lstlisting}[language=SQL, caption=vereinfachtes Schema für Leben/Rente]
+		CREATE TABLE vertraege (
+		vertrags_id     BIGSERIAL PRIMARY KEY,
+		vertragsnummer  VARCHAR(32) NOT NULL UNIQUE,
+		sparte          VARCHAR(16) NOT NULL,
+		status          VARCHAR(16) NOT NULL,
+		beginn          DATE NOT NULL,
+		ende            DATE,
+		partner_id      BIGINT NOT NULL
+		);
+		
+		CREATE TABLE beitraege (
+		beitrag_id      BIGSERIAL PRIMARY KEY,
+		vertrags_id     BIGINT NOT NULL REFERENCES vertraege(vertrags_id),
+		faelligkeit     DATE NOT NULL,
+		betrag          NUMERIC(12,2) NOT NULL,
+		waehrung        CHAR(3) NOT NULL DEFAULT 'EUR',
+		status          VARCHAR(16) NOT NULL DEFAULT 'OFFEN'
+		);
+		
+		CREATE INDEX idx_beitraege_faelligkeit
+		ON beitraege (faelligkeit, status);
+	\end{lstlisting}
+	
+	\begin{regbox}{Datenqualität}
+		Versicherungsbestände unterliegen strengen Plausibilisierungen. Bereits bei der Übernahme müssen Zulässigkeit, Sinnhaftigkeit und formale Korrektheit geprüft werden, um Verarbeitungsfehler zu vermeiden.\cite{msgLifeGroup}
+	\end{regbox}
+	
+	% ============================================================
+	\chapter{Architektur}
+	% ============================================================
+	
+	\section{Systemkontext}
+	\begin{center}
+		\resizebox{\linewidth}{!}{%
+			\begin{tikzpicture}[
+				node distance=1.6cm and 2.2cm,
+				ext/.style={rectangle, draw, rounded corners, fill=gray!10,
+					minimum width=3.2cm, minimum height=1cm, align=center},
+				sys/.style={rectangle, draw, rounded corners, fill=blue!10,
+					minimum width=3.8cm, minimum height=1.2cm, align=center},
+				arr/.style={-{Latex[length=3mm]}, thick}
+				]
+				\node[ext] (source) {Bestandssysteme\\msg.Life / Legacy};
+				\node[sys, right=of source] (platform) {Integrations- und\\Datenplattform\\Spark + Spring Boot\\PostgreSQL};
+				\node[ext, right=of platform] (consumer) {Fachbereiche\\Aktuariat / Controlling\\BI / Portale};
+				
+				\draw[arr] (source) -- node[above, font=\scriptsize] {Batch / CDC} (platform);
+				\draw[arr] (platform) -- node[above, font=\scriptsize] {REST / SQL} (consumer);
+		\end{tikzpicture}}
+	\end{center}
+	
+	\section{Container-Architektur}
+	\begin{center}
+		\resizebox{\linewidth}{!}{%
+			\begin{tikzpicture}[
+				node distance=1.3cm and 1.8cm,
+				comp/.style={rectangle, draw, rounded corners, fill=green!10,
+					minimum width=2.8cm, minimum height=1cm, align=center, font=\small},
+				db/.style={cylinder, shape border rotate=90, draw, fill=orange!15,
+					minimum width=2.4cm, minimum height=1cm, align=center, font=\small},
+				arr/.style={-{Latex[length=3mm]}, thick}
+				]
+				\node[comp] (spark) {PySpark Jobs\\Bestands- und\\Beitrags-ETL};
+				\node[db, right=of spark] (pg) {PostgreSQL\\Verträge / Beiträge\\Schäden};
+				\node[comp, below=of pg] (api) {Spring Boot\\REST-API\\Fachservices};
+				\node[comp, left=of api] (client) {Python-Clients\\Aktuariat / Reporting};
+				\node[comp, above=of api] (obs) {Observability\\Prometheus / OTel};
+				
+				\draw[arr] (spark) -- node[above, font=\scriptsize] {JDBC} (pg);
+				\draw[arr] (pg) -- (api);
+				\draw[arr] (api) -- (client);
+				\draw[arr] (api) -- (obs);
+				\draw[arr] (spark) -- (obs);
+		\end{tikzpicture}}
+	\end{center}
+	
+	\section{Komponentenverantwortlichkeiten}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Komponente} & \textbf{Verantwortung} \\
+			\midrule
+			Spark-Job & Bestands- und Beitragsverarbeitung, Massenbearbeitung, Validierung \\
+			PostgreSQL & Persistenz von Verträgen, Beiträgen, Schäden; Constraints; Historie \\
+			Spring Boot & REST-API für Fachanwendungen, Validierung, AuthN/AuthZ, Actuator \\
+			Python-Client & Aktuarielle Auswertungen, Reporting, Orchestrierung \\
+			GitHub Actions & Build, Test, Security-Scans, Container-Build, Release \\
+			Observability & Metriken, Logs, Traces, Alarme \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{Architecture Decision Records (ADR)}
+	\begin{decision}{ADR-001: Monorepo für Plattform und Integration}
+		Alle Komponenten liegen in einem Repository. Vorteile: atomare Änderungen über Modulgrenzen, einheitliche CI, einfacheres Onboarding. Nachteil: längere Pipeline-Laufzeiten; Mitigation durch Pfadfilter und Matrix-Jobs.
+	\end{decision}
+	
+	\begin{decision}{ADR-002: PostgreSQL als primärer Speicher}
+		Relationale Integrität, Transaktionen und ausgereifte Tooling-Unterstützung. Alternative NoSQL wurde verworfen, weil starke Konsistenz und Joins im Vordergrund stehen.
+	\end{decision}
+	
+	\begin{decision}{ADR-003: PySpark für Batch-Verarbeitung}
+		Skalierbarkeit und breite Ökosystem-Unterstützung. Für kleine Datenmengen bleibt lokaler Spark-Modus ausreichend; Produktion nutzt Kubernetes-Executor. Im Allianz-Umfeld sind Spark-basierte Architekturen auf Databricks mit Medallion-Architektur etabliert.\cite{allianzDatabricks}
+	\end{decision}
+	
+	% ============================================================
+	\chapter{Technologie-Stack im Versicherungskontext}
+	% ============================================================
+	
+	\section{msg.Life-Umfeld}
+	msg.Life setzt auf eine \textbf{serviceorientierte Softwarearchitektur} mit Standardschnittstellen. Das Bestandsverwaltungssystem ist mandantenfähig, mehrsprachig und mehrwährungsfähig und lässt sich über REST-Webservices anbinden.\cite{msgLifeGroup}\cite{msgOffice} Typische Technologien im msg-Life-Umfeld sind Java 11/17, Spring, Maven, JBoss/WebSphere, Jenkins, Docker, Kubernetes sowie PostgreSQL, DB2 und Oracle.\cite{msgLifeJobs}
+	
+	\begin{bestpractice}{Integration mit msg.Life}
+		Die Integration erfolgt über definierte Services und asynchrone Schnittstellen. Massenbearbeitungen (z.\,B.\ Beitragsänderung, Arbeitgeberwechsel) werden als Batch-Jobs angestoßen und überwacht. Die Datenübernahme wird durch Plausibilisierung und Historisierung abgesichert.\cite{msgLifeGroup}
+	\end{bestpractice}
+	
+	\section{Allianz-Umfeld}
+	Im Allianz-Konzern sind moderne Backend-Architekturen mit \textbf{Java, Spring Boot, PostgreSQL, Kafka} und Cloud-Plattformen (Azure/AWS) verbreitet.\cite{allianzBackend}\cite{allianzTechStack} Für Datenplattformen werden Spark-basierte Architekturen eingesetzt, häufig auf Databricks mit Medallion-Architektur und FinOps-Optimierung.\cite{allianzDatabricks} Bestehende Anwendungen werden auf Spring Boot und Cloud Foundry migriert.\cite{allianzCloudFoundry}
+	
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Bereich} & \textbf{Typische Technologien} \\
+			\midrule
+			Backend & Java 17/25, Spring Boot, Spring Security, Maven \\
+			Datenbank & PostgreSQL, Flyway, Spring Data JDBC \\
+			Messaging & Kafka, REST \\
+			Cloud & Azure, Kubernetes, Docker, CI/CD \\
+			Datenplattform & Spark, Databricks, Delta Lake, Medallion-Architektur \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	% ============================================================
+	\chapter{Repository-Struktur und Build}
+	% ============================================================
+	
+	\section{Monorepo-Layout}
+	\dirtree{%
+		.1 versicherungsplattform/.
+		.2 .github/.
+		.3 workflows/.
+		.4 ci.yml.
+		.4 release.yml.
+		.2 docs/.
+		.3 adr/.
+		.3 runbooks/.
+		.2 spring-boot-backend/.
+		.3 src/main/java/.
+		.3 src/main/resources/.
+		.4 application.yml.
+		.4 db/migration/.
+		.3 src/test/java/.
+		.3 pom.xml.
+		.2 pyspark-jobs/.
+		.3 jobs/.
+		.4 bestand\_etl.py.
+		.4 beitraege\_etl.py.
+		.4 schaden\_aggregation.py.
+		.3 tests/.
+		.3 requirements.txt.
+		.3 pyproject.toml.
+		.2 sql/.
+		.3 schema.sql.
+		.3 seed.sql.
+		.2 infra/.
+		.3 helm/.
+		.3 k8s/.
+		.2 docker-compose.yml.
+		.2 Makefile.
+		.2 .env.example.
+		.2 .gitignore.
+		.2 README.md.
+	}
+	
+	\section{Build-Tooling}
+	\begin{lstlisting}[language=make, caption=Auszug Makefile]
+		.PHONY: up down backend-test spark-test lint build
+		
+		up:
+		docker compose up -d --wait
+		
+		down:
+		docker compose down -v
+		
+		backend-test:
+		cd spring-boot-backend && ./mvnw -B clean verify
+		
+		spark-test:
+		cd pyspark-jobs && python -m pytest -q
+		
+		lint:
+		cd pyspark-jobs && ruff check .
+		cd spring-boot-backend && ./mvnw -B spotless:check
+		
+		build:
+		cd spring-boot-backend && ./mvnw -B clean package -DskipTests
+	\end{lstlisting}
+	
+	\section{Versionierung und Releases}
+	\begin{itemize}[leftmargin=*]
+		\item \textbf{SemVer} für die REST-API: Major bei Breaking Changes, Minor bei neuen Features, Patch bei Bugfixes.
+		\item Git-Tags im Format \texttt{v1.4.2}; Release Notes über Keep a Changelog.
+		\item Container-Images werden mit Git-SHA und SemVer-Tag versehen.
+		\item SBOM (CycloneDX) wird pro Release erzeugt und archiviert.
+	\end{itemize}
+	
+	% ============================================================
+	\chapter{Git-Workflow für Teams}
+	% ============================================================
+	
+	\section{Trunk-based Development}
+	Kurze Feature-Branches (max.\ 1--2 Tage), häufige Integration in \texttt{main}, Squash-Merge für lineare Historie. Kein langfristiges Branching.
+	
+	\section{Conventional Commits}
+	\begin{lstlisting}[caption=Commit-Beispiele]
+		feat(api): add pagination to /api/v1/vertraege
+		fix(spark): handle null values in beitrag status
+		docs(adr): record decision for PostgreSQL
+		chore(ci): cache Maven dependencies
+	\end{lstlisting}
+	
+	\section{Pull-Request-Qualität}
+	\begin{itemize}[leftmargin=*]
+		\item Beschreibung enthält Kontext, Änderung und Testnachweis.
+		\item Mindestens ein Review durch Codeowner.
+		\item Alle Required Checks grün (\ok).
+		\item Keine Secrets, keine auskommentierten Codeblöcke, keine TODOs ohne Issue-Referenz.
+	\end{itemize}
+	
+	\section{CODEOWNERS}
+	\begin{lstlisting}[caption=.github/CODEOWNERS]
+		*                       @org/platform-team
+		/spring-boot-backend/   @org/backend-team
+		/pyspark-jobs/          @org/data-team
+		/infra/                 @org/sre-team
+	\end{lstlisting}
+	
+	% ============================================================
+	\chapter{Lokale Entwicklung}
+	% ============================================================
+	
+	\section{Voraussetzungen}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Werkzeug} & \textbf{Version / Hinweis} \\
+			\midrule
+			JDK & 17 (Temurin) \\
+			Maven & Wrapper \texttt{./mvnw} verwenden \\
+			Python & 3.11+, virtuelle Umgebung verpflichtend \\
+			Docker & Docker Desktop oder Podman mit Compose v2 \\
+			Git & aktuelle Version, Commit-Signing empfohlen \\
+			IDE & IntelliJ IDEA oder VS Code mit Dev Containers \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{Lokale Infrastruktur}
+	\begin{lstlisting}[language=yaml, caption=docker-compose.yml]
+		services:
+		postgres:
+		image: postgres:15-alpine
+		container_name: insurance-db
+		environment:
+		POSTGRES_USER: insurance
+		POSTGRES_PASSWORD: insurance
+		POSTGRES_DB: insurance
+		ports:
+		- "5432:5432"
+		healthcheck:
+		test: ["CMD-SHELL", "pg_isready -U insurance"]
+		interval: 5s
+		timeout: 3s
+		retries: 10
+		volumes:
+		- pgdata:/var/lib/postgresql/data
+		- ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+		
+		volumes:
+		pgdata:
+	\end{lstlisting}
+	
+	\begin{lstlisting}[caption=.env.example]
+		SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/insurance
+		SPRING_DATASOURCE_USERNAME=insurance
+		SPRING_DATASOURCE_PASSWORD=insurance
+		SPRING_PROFILES_ACTIVE=local
+		SPARK_MASTER=local[*]
+	\end{lstlisting}
+	
+	\begin{bestpractice}{12-Factor-Konfiguration}
+		Konfiguration ausschließlich über Umgebungsvariablen. Keine Zugangsdaten in \texttt{application.yml} oder im Repository. Lokale Werte in \texttt{.env} (nicht versioniert), CI-Werte über GitHub Secrets.
+	\end{bestpractice}
+	
+	% ============================================================
+	\chapter{Spring Boot Backend}
+	% ============================================================
+	
+	\section{Schichtenstruktur}
+	\begin{lstlisting}[caption=Paketstruktur]
+		de.example.insurance
+		|-- api/
+		|   `-- VertragController.java
+		|-- domain/
+		|-- persistence/
+		|-- config/
+		`-- error/
+	\end{lstlisting}
+	
+	\section{REST-Controller mit Validierung}
+	\begin{lstlisting}[language=Java, caption=Auszug VertragController]
+		@RestController
+		@RequestMapping("/api/v1/vertraege")
+		@Validated
+		public class VertragController {
+			
+			private final VertragService service;
+			
+			public VertragController(VertragService service) {
+				this.service = service;
+			}
+			
+			@GetMapping
+			public Page<VertragDto> list(
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "50") int size) {
+				return service.findAll(PageRequest.of(page, Math.min(size, 200)));
+			}
+			
+			@PostMapping
+			@ResponseStatus(HttpStatus.CREATED)
+			public VertragDto create(@Valid @RequestBody CreateVertragRequest request) {
+				return service.create(request);
+			}
+		}
+	\end{lstlisting}
+	
+	\section{Fehlerbehandlung nach RFC 7807}
+	\begin{lstlisting}[language=Java, caption=GlobalExceptionHandler]
+		@RestControllerAdvice
+		public class GlobalExceptionHandler {
+			
+			@ExceptionHandler(MethodArgumentNotValidException.class)
+			public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
+				ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+				pd.setTitle("Validation failed");
+				pd.setDetail(ex.getBindingResult().toString());
+				return pd;
+			}
+		}
+	\end{lstlisting}
+	
+	\section{Datenbankmigrationen mit Flyway}
+	\begin{lstlisting}[language=SQL, caption=src/main/resources/db/migration/V1\_\_init.sql]
+		CREATE TABLE vertraege (
+		vertrags_id     BIGSERIAL PRIMARY KEY,
+		vertragsnummer  VARCHAR(32) NOT NULL UNIQUE,
+		sparte          VARCHAR(16) NOT NULL,
+		status          VARCHAR(16) NOT NULL,
+		beginn          DATE NOT NULL,
+		ende            DATE,
+		partner_id      BIGINT NOT NULL
+		);
+		
+		CREATE INDEX idx_vertraege_status ON vertraege (status);
+	\end{lstlisting}
+	
+	\begin{bestpractice}{Migrationen}
+		Migrationen sind unveränderlich. Änderungen erfolgen ausschließlich über neue Versionen (\texttt{V2\_\_...}). Keine manuellen Schemaänderungen in Produktion.
+	\end{bestpractice}
+	
+	\section{Security-Konfiguration}
+	\begin{lstlisting}[language=Java, caption=OIDC Resource Server]
+		@Configuration
+		@EnableWebSecurity
+		public class SecurityConfig {
+			
+			@Bean
+			SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+				http
+				.authorizeHttpRequests(auth -> auth
+				.requestMatchers("/actuator/health").permitAll()
+				.anyRequest().authenticated())
+				.oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
+				return http.build();
+			}
+		}
+	\end{lstlisting}
+	
+	\section{Actuator und Health}
+	\begin{lstlisting}[language=yaml, caption=application.yml (Auszug)]
+		management:
+		endpoints:
+		web:
+		exposure:
+		include: health,info,prometheus
+		endpoint:
+		health:
+		probes:
+		enabled: true
+		metrics:
+		tags:
+		application: insurance-api
+	\end{lstlisting}
+	
+	% ============================================================
+	\chapter{Datenverarbeitung mit PySpark}
+	% ============================================================
+	
+	\section{Designprinzipien}
+	\begin{itemize}[leftmargin=*]
+		\item \textbf{Idempotenz:} Wiederholte Läufe dürfen keine Duplikate erzeugen (Natural Key + Upsert oder Partition-Overwrite).
+		\item \textbf{Schema-Validierung:} Explizites Schema, keine implizite Inferenz in Produktion.
+		\item \textbf{Konfiguration:} Master, JDBC-URL und Credentials über Umgebungsvariablen.
+		\item \textbf{Fehlerbehandlung:} Fehlerhafte Zeilen in Quarantäne-Tabelle oder Dead-Letter-Pfad.
+		\item \textbf{Observability:} Job-Laufzeit, Zeilenanzahl, Fehlerrate als Metriken loggen.
+	\end{itemize}
+	
+	\section{Beispiel-Job: Beitrags-ETL}
+	\begin{lstlisting}[language=Python, caption=pyspark-jobs/jobs/beitraege\_etl.py]
+		import os
+		from pyspark.sql import SparkSession
+		from pyspark.sql.functions import col, to_date
+		
+		def main() -> None:
+		spark = (
+		SparkSession.builder
+		.appName("beitraege-etl")
+		.config("spark.sql.adaptive.enabled", "true")
+		.getOrCreate()
+		)
+		
+		schema = "vertragsnummer STRING, faelligkeit STRING, betrag DOUBLE, waehrung STRING"
+		df = (
+		spark.read
+		.option("header", True)
+		.schema(schema)
+		.csv(os.environ["INPUT_PATH"])
+		)
+		
+		clean = (
+		df.withColumn("faelligkeit", to_date(col("faelligkeit")))
+		.filter(col("betrag") > 0)
+		.dropDuplicates(["vertragsnummer", "faelligkeit"])
+		)
+		
+		jdbc_url = os.environ["JDBC_URL"]
+		props = {
+			"user": os.environ["DB_USER"],
+			"password": os.environ["DB_PASSWORD"],
+			"driver": "org.postgresql.Driver",
+		}
+		
+		(
+		clean.write
+		.mode("append")
+		.option("batchsize", 5000)
+		.jdbc(url=jdbc_url, table="beitraege", properties=props)
+		)
+		
+		spark.stop()
+		
+		if __name__ == "__main__":
+		main()
+	\end{lstlisting}
+	
+	\section{Tests mit pytest}
+	\begin{lstlisting}[language=Python, caption=pyspark-jobs/tests/test\_beitraege\_etl.py]
+		from pyspark.sql import SparkSession
+		from jobs.beitraege_etl import transform
+		
+		def test_drop_duplicates():
+		spark = SparkSession.builder.master("local[1]").appName("test").getOrCreate()
+		df = spark.createDataFrame(
+		[("V001", "2025-01-01", 100.0, "EUR"),
+		("V001", "2025-01-01", 100.0, "EUR")],
+		["vertragsnummer", "faelligkeit", "betrag", "waehrung"],
+		)
+		result = transform(df)
+		assert result.count() == 1
+		spark.stop()
+	\end{lstlisting}
+	
+	\section{Betriebshinweise}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Thema} & \textbf{Empfehlung} \\
+			\midrule
+			Partitionierung & Nach Sparte/Datum partitionieren; zu kleine Partitionen vermeiden \\
+			Broadcast & Kleine Dimensionstabellen mit \texttt{broadcast()} joinen \\
+			Skew & Salting oder \texttt{spark.sql.adaptive.skewJoin.enabled} aktivieren \\
+			JDBC & Batchgröße 5\,000--20\,000, \texttt{reWriteBatchedInserts=true} auf PG-Seite \\
+			Checkpointing & Bei langen Jobs und Fehlertoleranz aktivieren \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	% ============================================================
+	\chapter{PostgreSQL}
+	% ============================================================
+	
+	\section{Schema und Constraints}
+	\begin{lstlisting}[language=SQL, caption=Beispieltabellen]
+		CREATE TABLE partner (
+		partner_id  BIGSERIAL PRIMARY KEY,
+		name        VARCHAR(128) NOT NULL,
+		typ         VARCHAR(16) NOT NULL
+		);
+		
+		CREATE TABLE vertraege (
+		vertrags_id     BIGSERIAL PRIMARY KEY,
+		vertragsnummer  VARCHAR(32) NOT NULL UNIQUE,
+		partner_id      BIGINT NOT NULL REFERENCES partner(partner_id),
+		sparte          VARCHAR(16) NOT NULL,
+		status          VARCHAR(16) NOT NULL
+		);
+		
+		CREATE TABLE schaeden (
+		schaden_id      BIGSERIAL PRIMARY KEY,
+		vertrags_id     BIGINT NOT NULL REFERENCES vertraege(vertrags_id),
+		meldedatum      DATE NOT NULL,
+		betrag          NUMERIC(12,2),
+		status          VARCHAR(16) NOT NULL
+		);
+	\end{lstlisting}
+	
+	\section{Betrieb}
+	\begin{itemize}[leftmargin=*]
+		\item \textbf{Connection Pooling:} HikariCP, maximale Poolgröße an DB-Verbindungslimit anpassen.
+		\item \textbf{Backups:} Tägliche Basis-Sicherung plus WAL-Archivierung für Point-in-Time-Recovery.
+		\item \textbf{Monitoring:} Langsame Queries über \texttt{pg\_stat\_statements}, Autovacuum-Status prüfen.
+		\item \textbf{Rollen:} App-Rolle mit minimalen Rechten; Migrationsrolle separat.
+	\end{itemize}
+	
+	% ============================================================
+	\chapter{Regulatorische Anforderungen}
+	% ============================================================
+	
+	\section{Überblick}
+	Versicherungssoftware unterliegt strengen regulatorischen Vorgaben. Die wichtigsten Rahmenwerke sind:
+	
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Regelwerk} & \textbf{Relevanz für die Plattform} \\
+			\midrule
+			DORA & IKT-Risikomanagement, Register für IKT-Drittdienstleister, Exit-Strategien; hat die VAIT als maßgeblichen Rahmen abgelöst\cite{doraVait} \\
+			DSGVO / BDSG & Datenschutz, Zweckbindung, Betroffenenrechte, Datenschutz-Folgenabschätzung \\
+			GoBD & Revisionssichere Aufbewahrung, Nachvollziehbarkeit, Unveränderlichkeit \\
+			VAG / HGB & Aufsichtsrechtliche und handelsrechtliche Rechnungslegung \\
+			Solvency II & Risikomanagement und Berichtspflichten (u.\,a.\ SST) \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\begin{regbox}{DORA und Cloud}
+		Der Cloud-Betrieb gilt als IKT-Dienstleistung und muss in die Dienstleistersteuerung nach DORA einbezogen werden. Für kritische Funktionen sind Exit-Strategien und vertragliche Nachweispflichten erforderlich.\cite{doraCloud}
+	\end{regbox}
+	
+	\section{Auditierbarkeit und Revisionssicherheit}
+	\begin{itemize}[leftmargin=*]
+		\item Änderungen an Vertrags- und Beitragsdaten werden protokolliert (Audit-Trail).
+		\item Batch-Läufe sind idempotent und reproduzierbar.
+		\item Datenbankmigrationen sind versioniert und unveränderlich.
+		\item Logs enthalten keine personenbezogenen Daten; Zugriffe werden nach Rolle und Zeitpunkt erfasst.
+	\end{itemize}
+	
+	\begin{warnbox}{Keine Secrets im Repository}
+		Zugangsdaten und Tokens dürfen niemals in Git eingecheckt werden. In CI werden GitHub Secrets verwendet; in Kubernetes External Secrets oder Vault. Regelmäßige Rotation und Least-Privilege-Prinzip.
+	\end{warnbox}
+	
+	% ============================================================
+	\chapter{Schnittstellenvertrag}
+	% ============================================================
+	
+	\section{OpenAPI und Versionierung}
+	Die API wird über \texttt{springdoc-openapi} dokumentiert. Breaking Changes nur in einer neuen Major-Version (\texttt{/api/v2/...}). Fehlerantworten folgen RFC 7807 (Problem Details).
+	
+	\section{Pagination und Filter}
+	Listen-Endpunkte unterstützen \texttt{page}, \texttt{size} und Filterparameter. Maximale Seitengröße wird serverseitig begrenzt (z.\,B.\ 200).
+	
+	% ============================================================
+	\chapter{Konfiguration und Secrets}
+	% ============================================================
+	
+	\section{Konfigurationsmatrix}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Variable} & \textbf{Bedeutung} \\
+			\midrule
+			\texttt{SPRING\_DATASOURCE\_URL} & JDBC-URL der PostgreSQL-Instanz \\
+			\texttt{SPRING\_DATASOURCE\_USERNAME} & DB-Benutzer mit minimalen Rechten \\
+			\texttt{SPRING\_DATASOURCE\_PASSWORD} & Passwort, ausschließlich über Secret-Store \\
+			\texttt{SPRING\_PROFILES\_ACTIVE} & \texttt{local}, \texttt{ci}, \texttt{prod} \\
+			\texttt{SPARK\_MASTER} & \texttt{local[*]} oder Kubernetes-Master-URL \\
+			\texttt{INPUT\_PATH} & Pfad zur Eingabedatei bzw.\ S3-URI \\
+			\texttt{JDBC\_URL} & JDBC-Ziel für Spark-Jobs \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	% ============================================================
+	\chapter{Teststrategie}
+	% ============================================================
+	
+	\section{Testpyramide}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Ebene} & \textbf{Inhalt} \\
+			\midrule
+			Unit-Tests & Reine Funktionen, Validierung, Mapper, Spark-Transformationen \\
+			Integrationstests & Spring Context + PostgreSQL via Testcontainers, JDBC-Schreibpfad \\
+			Contract-Tests & OpenAPI-Schema gegen implementierte Endpunkte \\
+			End-to-End & Pipeline-Lauf lokal oder in ephemerer Umgebung \\
+			Performance & Lasttests gegen API und Spark-Jobs \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{Testcontainers}
+	\begin{lstlisting}[language=Java, caption=Integrationstest mit PostgreSQL]
+		@SpringBootTest
+		@Testcontainers
+		class VertragRepositoryIT {
+			
+			@Container
+			static PostgreSQLContainer<?> db =
+			new PostgreSQLContainer<>("postgres:15-alpine");
+			
+			@DynamicPropertySource
+			static void props(DynamicPropertyRegistry registry) {
+				registry.add("spring.datasource.url", db::getJdbcUrl);
+				registry.add("spring.datasource.username", db::getUsername);
+				registry.add("spring.datasource.password", db::getPassword);
+			}
+			
+			@Test
+			void savesVertrag() {
+				// Testlogik
+			}
+		}
+	\end{lstlisting}
+	
+	\begin{bestpractice}{Coverage Gates}
+		Mindestabdeckung: 70\,\% Line Coverage im Backend, kritische Module 85\,\%. Flaky Tests werden sofort quarantänisiert und mit Issue versehen.
+	\end{bestpractice}
+	
+	% ============================================================
+	\chapter{CI/CD-Pipeline}
+	% ============================================================
+	
+	\section{Pipeline-Stufen}
+	\begin{center}
+		\resizebox{\linewidth}{!}{%
+			\begin{tikzpicture}[
+				node distance=1.2cm and 1.4cm,
+				box/.style={rectangle, draw, rounded corners, fill=green!10,
+					minimum width=2.4cm, minimum height=0.9cm, align=center, font=\small},
+				arr/.style={-{Latex[length=3mm]}, thick}
+				]
+				\node[box] (checkout) {Checkout};
+				\node[box, right=of checkout] (lint) {Lint / Format};
+				\node[box, right=of lint] (test) {Unit + IT};
+				\node[box, right=of test] (sec) {SAST / SCA};
+				\node[box, below=of sec] (build) {Container-Build};
+				\node[box, left=of build] (push) {Registry Push};
+				\node[box, left=of push] (release) {Release / Tag};
+				
+				\draw[arr] (checkout) -- (lint);
+				\draw[arr] (lint) -- (test);
+				\draw[arr] (test) -- (sec);
+				\draw[arr] (sec) -- (build);
+				\draw[arr] (build) -- (push);
+				\draw[arr] (push) -- (release);
+		\end{tikzpicture}}
+	\end{center}
+	
+	\section{Gehärteter Workflow}
+	\begin{lstlisting}[language=yaml, caption=.github/workflows/ci.yml]
+		name: CI
+		
+		on:
+		push:
+		branches: [ main ]
+		pull_request:
+		branches: [ main ]
+		
+		permissions:
+		contents: read
+		
+		concurrency:
+		group: ci-${{ github.ref }}
+		cancel-in-progress: true
+		
+		jobs:
+		backend:
+		runs-on: ubuntu-latest
+		services:
+		postgres:
+		image: postgres:15-alpine
+		env:
+		POSTGRES_USER: test
+		POSTGRES_PASSWORD: test
+		POSTGRES_DB: test
+		ports:
+		- 5432:5432
+		options: >-
+		--health-cmd pg_isready
+		--health-interval 10s
+		--health-timeout 5s
+		--health-retries 5
+		steps:
+		- uses: actions/checkout@v4
+		- uses: actions/setup-java@v4
+		with:
+		java-version: '17'
+		distribution: 'temurin'
+		cache: 'maven'
+		- name: Test backend
+		working-directory: spring-boot-backend
+		run: |
+		./mvnw -B clean verify \
+		-Dspring.datasource.url=jdbc:postgresql://localhost:5432/test \
+		-Dspring.datasource.username=test \
+		-Dspring.datasource.password=test
+		
+		spark:
+		runs-on: ubuntu-latest
+		steps:
+		- uses: actions/checkout@v4
+		- uses: actions/setup-python@v5
+		with:
+		python-version: '3.11'
+		cache: 'pip'
+		- name: Install and test
+		working-directory: pyspark-jobs
+		run: |
+		pip install -r requirements.txt
+		pytest -q
+		
+		codeql:
+		runs-on: ubuntu-latest
+		permissions:
+		security-events: write
+		contents: read
+		steps:
+		- uses: actions/checkout@v4
+		- uses: github/codeql-action/init@v3
+		with:
+		languages: java, python
+		- uses: github/codeql-action/analyze@v3
+		
+		docker:
+		if: github.ref == 'refs/heads/main'
+		needs: [backend, spark]
+		runs-on: ubuntu-latest
+		permissions:
+		contents: read
+		packages: write
+		steps:
+		- uses: actions/checkout@v4
+		- uses: docker/setup-buildx-action@v3
+		- uses: docker/login-action@v3
+		with:
+		registry: ghcr.io
+		username: ${{ github.actor }}
+		password: ${{ secrets.GITHUB_TOKEN }}
+		- uses: docker/metadata-action@v5
+		id: meta
+		with:
+		images: ghcr.io/${{ github.repository }}/insurance-api
+		tags: |
+		type=sha
+		type=ref,event=branch
+		- uses: docker/build-push-action@v6
+		with:
+		context: spring-boot-backend
+		push: true
+		tags: ${{ steps.meta.outputs.tags }}
+		labels: ${{ steps.meta.outputs.labels }}
+		cache-from: type=gha
+		cache-to: type=gha,mode=max
+	\end{lstlisting}
+	
+	\begin{bestpractice}{Branch Protection}
+		\texttt{main} ist geschützt: Pull Request erforderlich, mindestens ein Approval, Required Checks: \texttt{backend}, \texttt{spark}, \texttt{codeql}. Force-Push deaktiviert, lineare Historie erzwungen.
+	\end{bestpractice}
+	
+	% ============================================================
+	\chapter{Observability}
+	% ============================================================
+	
+	\section{Logging}
+	Strukturierte JSON-Logs mit Korrelations-ID (\texttt{traceId}, \texttt{spanId}). Keine personenbezogenen Daten oder Secrets loggen.
+	
+	\section{Metriken}
+	\begin{itemize}[leftmargin=*]
+		\item HTTP: Request-Rate, Fehlerrate, Latenz (p50/p95/p99) über Micrometer.
+		\item DB: Connection-Pool-Auslastung, langsame Queries.
+		\item Spark: Job-Dauer, verarbeitete Zeilen, Fehlerquote, Shuffle-Volumen.
+	\end{itemize}
+	
+	\section{Alarme und SLOs}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Alarm} & \textbf{Bedingung / Reaktion} \\
+			\midrule
+			API-Fehlerrate & $>$ 2\,\% über 5 Minuten $\rightarrow$ Page an On-Call \\
+			Latenz p95 & $>$ 500\,ms über 10 Minuten $\rightarrow$ Warnung \\
+			Spark-Job fehlgeschlagen & 2 aufeinanderfolgende Läufe $\rightarrow$ Ticket + Incident \\
+			DB-Verbindungen & $>$ 80\,\% des Pools $\rightarrow$ Warnung \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	% ============================================================
+	\chapter{Security}
+	% ============================================================
+	
+	\section{Bedrohungsmodell (STRIDE-Auszug)}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Bedrohung} & \textbf{Mitigation} \\
+			\midrule
+			Spoofing & OIDC/JWT mit Signaturprüfung, kurze Token-Laufzeiten \\
+			Tampering & TLS überall, signierte Container-Images, unveränderliche Artefakte \\
+			Repudiation & Zentrales Audit-Log, Korrelations-IDs \\
+			Information Disclosure & Least Privilege, keine Secrets in Logs, Verschlüsselung at rest \\
+			Denial of Service & Rate Limiting am Ingress, Ressourcenlimits in Kubernetes \\
+			Elevation of Privilege & Rollenbasierte Autorisierung, getrennte DB-Rollen \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{Supply Chain}
+	Dependabot für Maven, pip und GitHub Actions aktivieren. CodeQL in der Pipeline. Container-Images mit SBOM und optional Cosign signieren.
+	
+	% ============================================================
+	\chapter{Deployment und Betrieb}
+	% ============================================================
+	
+	\section{Multi-Stage-Dockerfile}
+	\begin{lstlisting}[caption=spring-boot-backend/Dockerfile]
+		FROM maven:3.9-eclipse-temurin-17 AS build
+		WORKDIR /workspace
+		COPY pom.xml .
+		RUN mvn -B -q dependency:go-offline
+		COPY src src
+		RUN mvn -B -q clean package -DskipTests
+		
+		FROM eclipse-temurin:17-jre
+		WORKDIR /app
+		RUN useradd --system --uid 10001 appuser
+		COPY --from=build /workspace/target/*.jar app.jar
+		USER appuser
+		EXPOSE 8080
+		ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
+	\end{lstlisting}
+	
+	\section{Kubernetes-Deployment}
+	\begin{lstlisting}[language=yaml, caption=infra/k8s/api-deployment.yaml]
+		apiVersion: apps/v1
+		kind: Deployment
+		metadata:
+		name: insurance-api
+		spec:
+		replicas: 3
+		selector:
+		matchLabels:
+		app: insurance-api
+		template:
+		metadata:
+		labels:
+		app: insurance-api
+		spec:
+		containers:
+		- name: api
+		image: ghcr.io/org/insurance-api:1.4.2
+		ports:
+		- containerPort: 8080
+		resources:
+		requests:
+		cpu: 250m
+		memory: 512Mi
+		limits:
+		cpu: "1"
+		memory: 1Gi
+		readinessProbe:
+		httpGet:
+		path: /actuator/health/readiness
+		port: 8080
+		livenessProbe:
+		httpGet:
+		path: /actuator/health/liveness
+		port: 8080
+		securityContext:
+		runAsNonRoot: true
+		allowPrivilegeEscalation: false
+	\end{lstlisting}
+	
+	\section{Spark-Job im Cluster}
+	\begin{lstlisting}[language=bash, caption=spark-submit auf Kubernetes]
+		spark-submit \
+		--master k8s://https://kubernetes.default.svc \
+		--deploy-mode cluster \
+		--name beitraege-etl \
+		--conf spark.kubernetes.container.image=ghcr.io/org/insurance-spark:1.4.2 \
+		--conf spark.kubernetes.namespace=data-jobs \
+		--conf spark.executor.instances=4 \
+		--conf spark.executor.cores=2 \
+		--conf spark.executor.memory=4g \
+		local:///opt/jobs/beitraege_etl.py
+	\end{lstlisting}
+	
+	\section{Rollback-Strategie}
+	\begin{itemize}[leftmargin=*]
+		\item Container-Images sind unveränderlich; Rollback über vorherigen Tag.
+		\item Datenbankmigrationen sind rückwärtskompatibel (expand/contract).
+		\item Canary oder Blue/Green über Argo Rollouts optional.
+	\end{itemize}
+	
+	% ============================================================
+	\chapter{Performance und Skalierung}
+	% ============================================================
+	
+	\section{Spark-Tuning}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Setting} & \textbf{Empfehlung} \\
+			\midrule
+			\texttt{spark.sql.adaptive.enabled} & \texttt{true} für dynamische Optimierung \\
+			\texttt{spark.sql.shuffle.partitions} & Startwert 200, bei kleinen Daten reduzieren \\
+			Broadcast-Join & Kleine Tabellen explizit broadcasten \\
+			Skew-Handling & Adaptive Skew Join aktivieren, Hotkeys salzen \\
+			Serialisierung & Kryo für RDD-Pfade, Arrow für Pandas-UDFs \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{PostgreSQL-Performance}
+	\begin{itemize}[leftmargin=*]
+		\item Batch-Inserts mit \texttt{reWriteBatchedInserts=true} im JDBC-URL.
+		\item Regelmäßiges \texttt{ANALYZE} und Autovacuum-Monitoring.
+		\item Indizes anhand von Query-Plänen (\texttt{EXPLAIN ANALYZE}) ableiten.
+	\end{itemize}
+	
+	\section{Lasttests}
+	\begin{lstlisting}[language=bash, caption=Beispiel mit k6]
+		k6 run --vus 50 --duration 5m loadtest/api-read.js
+	\end{lstlisting}
+	
+	% ============================================================
+	\chapter{Governance}
+	% ============================================================
+	
+	\section{Definition of Done}
+	\begin{itemize}[leftmargin=*]
+		\item Code reviewed und gemergt.
+		\item Unit- und Integrationstests vorhanden und grün.
+		\item Dokumentation bzw.\ ADR aktualisiert.
+		\item Keine neuen Sicherheitswarnungen (SAST/SCA).
+		\item Observability: Metriken/Logs ergänzt, falls relevant.
+		\item Rollback-Pfad beschrieben.
+	\end{itemize}
+	
+	\section{Code-Review-Checkliste}
+	\begin{itemize}[leftmargin=*]
+		\item Fehlerfälle und Validierung abgedeckt?
+		\item Transaktionsgrenzen korrekt?
+		\item Keine Secrets, keine sensiblen Daten in Logs?
+		\item Ressourcenlimits und Timeouts gesetzt?
+		\item Tests aussagekräftig und nicht flaky?
+	\end{itemize}
+	
+	\section{ADR-Prozess}
+	Neue ADRs werden als Markdown-Datei unter \texttt{docs/adr/NNNN-titel.md} angelegt, im Pull Request diskutiert und nach Merge als \enquote{Accepted} markiert.
+	
+	% ============================================================
+	\appendix
+	\chapter{Cheat-Sheets}
+	% ============================================================
+	
+	\section{Git}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Befehl} & \textbf{Bedeutung} \\
+			\midrule
+			\texttt{git switch -c feature/x} & Neuen Branch anlegen \\
+			\texttt{git rebase -i main} & Commits vor dem Merge aufräumen \\
+			\texttt{git commit -S -m "..."} & Signierter Commit \\
+			\texttt{git push --force-with-lease} & Sicherer Force-Push nach Rebase \\
+			\texttt{git tag -s v1.4.2 -m "Release"} & Signierter Release-Tag \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{Docker Compose}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Befehl} & \textbf{Bedeutung} \\
+			\midrule
+			\texttt{docker compose up -d --wait} & Starten und auf Health warten \\
+			\texttt{docker compose logs -f postgres} & Logs eines Services \\
+			\texttt{docker compose down -v} & Stoppen und Volumes entfernen \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{Maven}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Befehl} & \textbf{Bedeutung} \\
+			\midrule
+			\texttt{./mvnw -B clean verify} & Build inkl.\ Tests und Integrationstests \\
+			\texttt{./mvnw -B dependency:tree} & Abhängigkeitsbaum anzeigen \\
+			\texttt{./mvnw -B spotless:check} & Formatierung prüfen \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\section{PostgreSQL}
+	\begin{center}
+		\begin{tabularx}{\linewidth}{@{}lX@{}}
+			\toprule
+			\textbf{Befehl} & \textbf{Bedeutung} \\
+			\midrule
+			\texttt{psql -h localhost -U insurance -d insurance} & Verbindung öffnen \\
+			\texttt{\textbackslash dt} & Tabellen auflisten \\
+			\texttt{EXPLAIN ANALYZE SELECT ...;} & Query-Plan analysieren \\
+			\texttt{pg\_dump -Fc insurance > backup.dump} & Sicherung erstellen \\
+			\bottomrule
+		\end{tabularx}
+	\end{center}
+	
+	\chapter{Glossar}
+	\begin{description}[style=nextline]
+		\item[ADR] Architecture Decision Record: dokumentierte Architekturentscheidung.
+		\item[CI/CD] Continuous Integration / Continuous Delivery.
+		\item[DORA] Digital Operational Resilience Act: EU-Verordnung zur IKT-Resilienz.
+		\item[GoBD] Grundsätze zur ordnungsmäßigen Führung und Aufbewahrung von Büchern.
+		\item[HikariCP] JDBC-Connection-Pool für Spring Boot.
+		\item[Idempotenz] Wiederholte Ausführung führt zum gleichen Ergebnis.
+		\item[Problem Details] Standardisiertes Fehlerformat nach RFC 7807.
+		\item[SBOM] Software Bill of Materials: Liste aller Bestandteile eines Artefakts.
+		\item[SLO] Service Level Objective: messbares Verfügbarkeits- oder Latenzziel.
+		\item[Testcontainers] Bibliothek für ephemere Testdatenbanken in Containern.
+		\item[VAIT] Versicherungsaufsichtliche Anforderungen an die IT (durch DORA abgelöst).
+	\end{description}
+	
+	\chapter{Referenzen}
+	\begin{itemize}[leftmargin=*]
+		\item msg.Life Group: Produktinformation Bestandsverwaltung Kollektivgeschäft.\cite{msgLifeGroup}
+		\item msg.Life Slovakia: Java Developer Stellenprofil mit Technologie-Stack.\cite{msgLifeJobs}
+		\item Allianz Backend Developer: Spring Boot, PostgreSQL, Kafka, Cloud.\cite{allianzBackend}
+		\item Allianz Technology: Senior Databricks \& AI Architect (Spark-basierte Architekturen).\cite{allianzDatabricks}
+		\item d.velop: Regulatorische Anforderungen Bank \& Versicherung (DORA, VAIT, GoBD).\cite{doraVait}
+	\end{itemize}
+	
+	\begin{thebibliography}{9}
+		
+		\bibitem{msgLifeGroup}
+		msg.Life Group, \emph{Produktinformation msg.Life Group -- Bestandsverwaltung für das Kollektivgeschäft}, 2019.
+		
+		\bibitem{msgLifeJobs}
+		msg life Slovakia, \emph{Java Junior Software Developer -- Technologie-Stack}, Stellenanzeige.
+		
+		\bibitem{msgOffice}
+		msg.Life, \emph{msg.Office -- Geschäftsvorfallsteuerung und Dokumentenverwaltung}.
+		
+		\bibitem{allianzBackend}
+		Allianz, \emph{Backend Developer (m/f/d) -- Java, Spring Boot, Cloud}, Stellenanzeige.
+		
+		\bibitem{allianzTechStack}
+		Allianz, \emph{Project Tech Stack: Java, Spring Boot, PostgreSQL, Kafka, Azure, Kubernetes}, Stellenanzeige.
+		
+		\bibitem{allianzDatabricks}
+		Allianz Technology, \emph{Senior Databricks \& AI Architect -- Spark-basierte Datenarchitekturen}, Stellenanzeige.
+		
+		\bibitem{allianzCloudFoundry}
+		Allianz Deutschland AG, \emph{Die IT-Systeme der Allianz Deutschland AG -- Migration auf Spring Boot und Cloud Foundry}.
+		
+		\bibitem{doraVait}
+		d.velop, \emph{Regulatorische Anforderungen Bank \& Versicherung: DORA, VAIT, GoBD}, 2026.
+		
+		\bibitem{doraCloud}
+		d.velop, \emph{Cloud, Hybrid oder On-Premises: Regulatorische Einordnung nach DORA}.
+		
+	\end{thebibliography}
+	
+\end{document}
