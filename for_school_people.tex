@@ -1,0 +1,670 @@
+% !TEX program = pdflatex
+\documentclass[12pt,a4paper]{report}
+
+% ---------- Pakete ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm, headheight=14pt}   % <-- headheight gesetzt
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+\usepackage{dirtree}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{pifont}                         % <-- für \ding{51} und \ding{55}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{csquotes}
+
+\setlength{\emergencystretch}{1.5em}        % <-- gegen Underfull hbox
+
+\hypersetup{
+	colorlinks=true,
+	linkcolor=blue!60!black,
+	urlcolor=blue!60!black,
+	citecolor=blue!60!black,
+	pdftitle={Mein Projekt mit Spark, Spring Boot, PostgreSQL und Python},
+	pdfauthor={Schülerprojekt}
+}
+
+% ---------- Kopf- und Fußzeile ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Projekthandbuch}
+\fancyhead[R]{\small \leftmark}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Farben ----------
+\definecolor{codegray}{gray}{0.95}
+\definecolor{codecomment}{RGB}{0,128,0}
+\definecolor{codekeyword}{RGB}{0,0,180}
+\definecolor{codestring}{RGB}{200,100,0}
+
+% ---------- Listings-Stil ----------
+\lstset{
+	basicstyle=\ttfamily\small,
+	backgroundcolor=\color{codegray},
+	breaklines=true,
+	frame=single,
+	rulecolor=\color{gray!60},
+	numbers=left,
+	numberstyle=\tiny\color{gray},
+	keywordstyle=\color{codekeyword}\bfseries,
+	commentstyle=\color{codecomment}\ttfamily,
+	stringstyle=\color{codestring},
+	showstringspaces=false,
+	tabsize=2,
+	captionpos=b,
+	extendedchars=true,
+	literate={ä}{{\"a}}1 {ö}{{\"o}}1 {ü}{{\"u}}1 {ß}{{\ss}}1
+}
+
+% YAML-Sprache definieren
+\lstdefinelanguage{yaml}{
+	keywords={true,false,null,y,n,on,off},
+	keywordstyle=\color{codekeyword}\bfseries,
+	sensitive=false,
+	comment=[l]{\#},
+	commentstyle=\color{codecomment}\ttfamily,
+	stringstyle=\color{codestring}\ttfamily,
+	morestring=[b]',
+	morestring=[b]"
+}
+
+% ---------- Tcolorbox-Umgebungen ----------
+\newtcolorbox{infobox}[1]{
+	colback=blue!5!white,
+	colframe=blue!60!black,
+	fonttitle=\bfseries,
+	title=#1,
+	breakable
+}
+\newtcolorbox{tippbox}[1]{
+	colback=green!5!white,
+	colframe=green!50!black,
+	fonttitle=\bfseries,
+	title=#1,
+	breakable
+}
+\newtcolorbox{warnbox}[1]{
+	colback=red!5!white,
+	colframe=red!60!black,
+	fonttitle=\bfseries,
+	title=#1,
+	breakable
+}
+\newtcolorbox{aufgabebox}[1]{
+	colback=orange!5!white,
+	colframe=orange!70!black,
+	fonttitle=\bfseries,
+	title=Aufgabe: #1,
+	breakable
+}
+
+% ---------- Titel ----------
+\title{\textbf{Mein erstes großes Projekt}\\[0.3em]
+	\large Eine schülerfreundliche Anleitung für\\
+	Apache Spark, Spring Boot, PostgreSQL und Python\\
+	mit Git und GitHub Actions}
+\author{Projekthandbuch}
+\date{\today}
+
+\begin{document}
+	
+	% Römische Nummerierung für Vorspann -> verhindert doppelte page.1-Anker
+	\pagenumbering{roman}
+	\maketitle
+	\tableofcontents
+	% kein \newpage nötig: \tableofcontents startet bereits eine neue Seite
+	
+	\pagenumbering{arabic}
+	
+	% ============================================================
+	\chapter{Einleitung: Was bauen wir?}
+	% ============================================================
+	
+	Stell dir vor, du baust eine \textbf{schlaue Datenfabrik}. In dieser Fabrik passiert Folgendes:
+	
+	\begin{enumerate}[leftmargin=*]
+		\item Jemand schickt Daten (z.\,B.\ eine CSV-Datei mit Messwerten).
+		\item Eine \textbf{Verarbeitungsmaschine} rechnet etwas damit aus.
+		\item Die Ergebnisse werden \textbf{gespeichert}.
+		\item Über eine \textbf{Web-Schnittstelle} kann man die Ergebnisse abrufen.
+	\end{enumerate}
+	
+	Genau das machen wir -- mit vier Werkzeugen, die perfekt zusammenarbeiten:
+	
+	\begin{center}
+		\begin{tabular}{@{}ll@{}}
+			\toprule
+			\textbf{Werkzeug} & \textbf{Rolle in unserer Fabrik} \\
+			\midrule
+			PostgreSQL & Das Archiv (Speicher für alle Daten) \\
+			Spring Boot (Java) & Der Empfang (Web-API, die Anfragen annimmt) \\
+			Apache Spark & Die Fabrikmaschine (verarbeitet große Datenmengen) \\
+			Python & Der Assistent, der die Maschine steuert \\
+			Git & Das Logbuch (wer hat wann was geändert?) \\
+			GitHub Actions & Der Qualitätsprüfer (testet alles automatisch) \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\begin{infobox}{Warum diese Kombination?}
+		\textbf{Spring Boot} ist super für Web-Schnittstellen. \textbf{Spark} ist super für große Datenmengen. \textbf{PostgreSQL} ist eine zuverlässige Datenbank. \textbf{Python} ist leicht zu lernen und hat tolle Bibliotheken für Datenverarbeitung. Zusammen ergeben sie ein System, wie es auch in echten Firmen eingesetzt wird.
+	\end{infobox}
+	
+	% ============================================================
+	\chapter{Git für Anfänger}
+	% ============================================================
+	
+	\section{Was ist Git?}
+	
+	Git ist wie ein \textbf{Logbuch für deinen Code}. Jedes Mal, wenn du etwas änderst, kannst du einen Eintrag machen (einen \enquote{Commit}). So kannst du jederzeit zurückgehen, wenn etwas kaputtgeht.
+	
+	\begin{infobox}{Die drei wichtigsten Git-Befehle}
+		\begin{description}[style=nextline]
+			\item[\texttt{git add .}] Sagt Git: \enquote{Merke dir alle Änderungen.}
+			\item[\texttt{git commit -m "Text"}] Macht einen Eintrag im Logbuch mit einer Nachricht.
+			\item[\texttt{git push}] Schickt deine Einträge ins Internet (zu GitHub).
+		\end{description}
+	\end{infobox}
+	
+	\section{Erste Schritte}
+	
+	\begin{lstlisting}[language=bash, caption=Repository initialisieren]
+		git init
+		git add .
+		git commit -m "Initial project structure"
+		git branch -M main
+		git remote add origin https://github.com/DEIN-NAME/DEIN-PROJEKT.git
+		git push -u origin main
+	\end{lstlisting}
+	
+	\section{Die Branch-Strategie (einfach erklärt)}
+	
+	Ein \textbf{Branch} ist wie eine \textbf{Abzweigung} in deinem Logbuch. Du kannst dort etwas Neues ausprobieren, ohne die Hauptstraße zu blockieren.
+	
+	\begin{center}
+		\begin{tikzpicture}[node distance=1.2cm and 2cm, every node/.style={font=\small}]
+			\node (a) at (0,0) {main};
+			\draw[thick, blue] (0,0) -- (10,0);
+			\node (b1) at (3,0.6) {feature/login};
+			\draw[thick, green!50!black] (2,0) -- (3,0.6) -- (6,0.6) -- (7,0);
+			\node (c) at (8,0.8) {Merge};
+			\draw[->, thick] (6,0.6) -- (8,0.8);
+		\end{tikzpicture}
+	\end{center}
+	
+	\begin{tippbox}{Einfache Regel}
+		Die \texttt{main}-Linie ist \textbf{immer lauffähig}. Für jedes neue Feature machst du einen eigenen Branch und mergst ihn erst zurück, wenn alles funktioniert.
+	\end{tippbox}
+	
+	\section{Die \texttt{.gitignore}-Datei}
+	
+	Nicht alles soll ins Repository. Zum Beispiel keine kompilierten Dateien oder Passwörter.
+	
+	\begin{lstlisting}[caption=.gitignore]
+		# Java
+		target/
+		*.jar
+		
+		# Python
+		__pycache__/
+		*.pyc
+		.venv/
+		
+		# IDE
+		.idea/
+		*.iml
+		
+		# Lokale Geheimnisse
+		application-local.properties
+	\end{lstlisting}
+	
+	\begin{warnbox}{Achtung!}
+		Schreibe \textbf{niemals} Passwörter oder API-Schlüssel in dein Repository. Auch nicht in \texttt{application.properties}. Nutze stattdessen Umgebungsvariablen oder GitHub Secrets.
+	\end{warnbox}
+	
+	% ============================================================
+	\chapter{Die Projektstruktur}
+	% ============================================================
+	
+	\section{Der Aufbau}
+	
+	Wir nutzen ein sogenanntes \textbf{Monorepo} -- alle Teile des Projekts liegen in \emph{einem} Repository. Das ist für Anfänger einfacher, weil alles an einem Ort ist.
+	
+	\dirtree{%
+		.1 mein-projekt/.
+		.2 .github/.
+		.3 workflows/.
+		.4 ci.yml.
+		.2 spring-boot-backend/.
+		.3 src/main/java/\ldots.
+		.3 src/main/resources/.
+		.4 application.properties.
+		.4 application-ci.properties.
+		.3 pom.xml.
+		.2 pyspark-jobs/.
+		.3 jobs/.
+		.4 etl.py.
+		.4 \_\_init\_\_.py.
+		.3 tests/.
+		.3 requirements.txt.
+		.2 sql/.
+		.3 schema.sql.
+		.2 docker-compose.yml.
+		.2 .gitignore.
+		.2 README.md.
+	}
+	
+	\section{Warum diese Aufteilung?}
+	
+	\begin{itemize}[leftmargin=*]
+		\item \textbf{\texttt{spring-boot-backend/}} ist ein eigenständiges Java-Modul. Es enthält die REST-API und greift auf PostgreSQL zu.
+		\item \textbf{\texttt{pyspark-jobs/}} bündelt alle Python-Skripte für die Datenverarbeitung.
+		\item \textbf{\texttt{sql/}} enthält das Datenbankschema, das beide Teile nutzen.
+		\item \textbf{\texttt{docker-compose.yml}} startet PostgreSQL lokal mit \emph{einem} Befehl.
+		\item \textbf{\texttt{.github/workflows/ci.yml}} definiert die Pipeline, die bei jedem Push automatisch testet.
+	\end{itemize}
+	
+	\section{Beispiel: \texttt{docker-compose.yml}}
+	
+	\begin{lstlisting}[language=yaml, caption=Lokale Datenbank starten]
+		version: "3.8"
+		services:
+		postgres:
+		image: postgres:15-alpine
+		container_name: mein-projekt-db
+		environment:
+		POSTGRES_USER: test_user
+		POSTGRES_PASSWORD: test_pass
+		POSTGRES_DB: test_db
+		ports:
+		- "5432:5432"
+		volumes:
+		- ./sql/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+	\end{lstlisting}
+	
+	Mit \texttt{docker-compose up -d} startest du die Datenbank. Sie führt automatisch das Schema aus.
+	
+	\begin{tippbox}{Docker installieren}
+		Wenn du Docker noch nicht hast: Auf \url{https://www.docker.com/products/docker-desktop/} findest du den Installer. Nach der Installation prüfst du mit \texttt{docker --version}, ob alles klappt.
+	\end{tippbox}
+	
+	% ============================================================
+	\chapter{Die Technologien einfach erklärt}
+	% ============================================================
+	
+	\section{PostgreSQL -- das Archiv}
+	
+	PostgreSQL ist eine \textbf{relationale Datenbank}. Sie speichert Daten in Tabellen, wie Excel-Tabellen, aber viel sicherer und schneller.
+	
+	\begin{lstlisting}[language=SQL, caption=Beispiel: Tabelle anlegen]
+		CREATE TABLE messwerte (
+		id      SERIAL PRIMARY KEY,
+		sensor  VARCHAR(50) NOT NULL,
+		wert    DOUBLE PRECISION,
+		zeit    TIMESTAMP DEFAULT NOW()
+		);
+	\end{lstlisting}
+	
+	\begin{infobox}{Analogie}
+		Stell dir PostgreSQL wie eine \textbf{Bibliothek} vor. Jede Tabelle ist ein Regal, jede Zeile ein Buch. Mit SQL kannst du Bücher suchen, ausleihen oder neue hinzufügen.
+	\end{infobox}
+	
+	\section{Spring Boot (Java) -- der Empfang}
+	
+	Spring Boot ist ein Framework für Java, mit dem du \textbf{Web-Schnittstellen (REST-APIs)} baust. Eine API ist wie ein \textbf{Kellner}: Du gibst eine Bestellung auf (HTTP-Anfrage), er bringt dir das Ergebnis.
+	
+	\begin{lstlisting}[language=Java, caption=Ein einfacher REST-Endpunkt]
+		@RestController
+		@RequestMapping("/api/messwerte")
+		public class MesswertController {
+			
+			private final MesswertRepository repo;
+			
+			public MesswertController(MesswertRepository repo) {
+				this.repo = repo;
+			}
+			
+			@GetMapping
+			public List<Messwert> alle() {
+				return repo.findAll();
+			}
+		}
+	\end{lstlisting}
+	
+	\section{Apache Spark -- die Fabrikmaschine}
+	
+	Spark verarbeitet \textbf{große Datenmengen} -- auch verteilt über viele Computer. Für uns reicht erstmal PySpark auf einem Rechner.
+	
+	\begin{lstlisting}[language=Python, caption=PySpark: CSV lesen und zählen]
+		from pyspark.sql import SparkSession
+		
+		spark = SparkSession.builder \
+		.appName("MesswerteETL") \
+		.getOrCreate()
+		
+		df = spark.read.csv("daten/messwerte.csv", header=True, inferSchema=True)
+		print("Anzahl Zeilen:", df.count())
+		
+		df.write.jdbc(
+		url="jdbc:postgresql://localhost:5432/test_db",
+		table="messwerte",
+		mode="append",
+		properties={"user": "test_user", "password": "test_pass"}
+		)
+		spark.stop()
+	\end{lstlisting}
+	
+	\begin{infobox}{Analogie}
+		Spark ist wie eine \textbf{Fließband-Fabrik}: Rohmaterial (CSV) kommt rein, wird auf vielen Stationen gleichzeitig verarbeitet (parallel), und am Ende kommt ein fertiges Produkt (Datenbankeinträge) raus.
+	\end{infobox}
+	
+	\section{Python -- der Assistent}
+	
+	Python ist die \textbf{Sprache, die alles zusammenhält}. Sie ruft Spark auf, schreibt Daten in die Datenbank und kann auch mit Spring Boot kommunizieren.
+	
+	\begin{lstlisting}[language=Python, caption=Python ruft die Spring-Boot-API auf]
+		import requests
+		
+		antwort = requests.get("http://localhost:8080/api/messwerte")
+		print(antwort.json())
+	\end{lstlisting}
+	
+	\section{Die vier Technologien im Zusammenspiel}
+	
+	\begin{center}
+		\begin{tikzpicture}[
+			node distance=2cm and 2.5cm,
+			box/.style={rectangle, draw, rounded corners, fill=blue!10,
+				minimum width=3cm, minimum height=1cm, align=center},
+			arr/.style={-{Latex[length=3mm]}, thick}
+			]
+			\node[box] (csv) {CSV-Datei};
+			\node[box, right=of csv] (spark) {PySpark\\verarbeitet};
+			\node[box, right=of spark] (pg) {PostgreSQL\\speichert};
+			\node[box, below=of pg] (api) {Spring Boot\\API};
+			\node[box, left=of api] (user) {Nutzer / Python};
+			
+			\draw[arr] (csv) -- (spark);
+			\draw[arr] (spark) -- (pg);
+			\draw[arr] (pg) -- (api);
+			\draw[arr] (api) -- (user);
+		\end{tikzpicture}
+	\end{center}
+	
+	% ============================================================
+	\chapter{Lokale Entwicklung}
+	% ============================================================
+	
+	\section{Was du brauchst}
+	
+	\begin{center}
+		\begin{tabular}{@{}lll@{}}
+			\toprule
+			\textbf{Werkzeug} & \textbf{Version} & \textbf{Zweck} \\
+			\midrule
+			Java (JDK) & 17 & Spring Boot bauen \\
+			Maven & 3.9+ & Java-Abhängigkeiten \\
+			Python & 3.11+ & PySpark-Skripte \\
+			Docker Desktop & aktuell & PostgreSQL starten \\
+			Git & aktuell & Versionskontrolle \\
+			IDE & beliebig & z.\,B.\ IntelliJ oder VS Code \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\section{Schritt für Schritt}
+	
+	\begin{enumerate}[leftmargin=*]
+		\item Repository klonen: \texttt{git clone <URL>}
+		\item In den Ordner wechseln: \texttt{cd mein-projekt}
+		\item Datenbank starten: \texttt{docker-compose up -d}
+		\item Java-Backend bauen: \texttt{cd spring-boot-backend \&\& mvn spring-boot:run}
+		\item Python-Umgebung anlegen: \texttt{python -m venv .venv}
+		\item Abhängigkeiten installieren: \texttt{pip install -r requirements.txt}
+		\item PySpark-Job starten: \texttt{python jobs/etl.py}
+	\end{enumerate}
+	
+	\begin{tippbox}{Tipp für Windows}
+		Nutze \textbf{WSL2} (Windows Subsystem for Linux). Dann funktionieren alle Befehle wie auf Linux und du hast weniger Probleme mit Pfaden.
+	\end{tippbox}
+	
+	% ============================================================
+	\chapter{Die Build-Pipeline}
+	% ============================================================
+	
+	\section{Was ist eine Pipeline?}
+	
+	Eine \textbf{Pipeline} (oder CI/CD) ist ein \textbf{automatischer Qualitätsprüfer}. Jedes Mal, wenn du Code pushst, läuft sie los und prüft:
+	
+	\begin{itemize}[leftmargin=*]
+		\item Kompiliert der Java-Code?
+		\item Laufen die Java-Tests?
+		\item Laufen die Python-Tests?
+		\item Klappt die Verbindung zur Datenbank?
+	\end{itemize}
+	
+	Wenn irgendwo ein Fehler ist, siehst du ein rotes \textcolor{red}{\ding{55}}. Wenn alles gut ist, ein grünes \textcolor{green!60!black}{\ding{51}}.
+	
+	\section{Der Ablauf}
+	
+	\begin{center}
+		\begin{tikzpicture}[
+			node distance=1.4cm and 1.6cm,
+			box/.style={rectangle, draw, rounded corners, fill=green!10,
+				minimum width=2.6cm, minimum height=0.9cm, align=center, font=\small},
+			arr/.style={-{Latex[length=3mm]}, thick}
+			]
+			\node[box] (push) {git push};
+			\node[box, right=of push] (actions) {GitHub\\Actions};
+			\node[box, right=of actions] (matrix) {Matrix:\\Java \,|\, Python};
+			\node[box, below=of matrix] (pg) {PostgreSQL\\Service};
+			\node[box, below=of actions] (result) {Ergebnis:\\\textcolor{green!60!black}{\ding{51}} oder \textcolor{red}{\ding{55}}};
+			
+			\draw[arr] (push) -- (actions);
+			\draw[arr] (actions) -- (matrix);
+			\draw[arr] (matrix) -- (pg);
+			\draw[arr] (pg) -- (result);
+			\draw[arr] (matrix) -- (result);
+		\end{tikzpicture}
+	\end{center}
+	
+	\section{Die \texttt{ci.yml} im Detail}
+	
+	\begin{lstlisting}[language=yaml, caption=.github/workflows/ci.yml]
+		name: CI
+		
+		on:
+		push:
+		branches: [ main ]
+		pull_request:
+		branches: [ main ]
+		
+		jobs:
+		build:
+		runs-on: ubuntu-latest
+		
+		strategy:
+		matrix:
+		language: [ 'java', 'python' ]
+		
+		services:
+		postgres:
+		image: postgres:15-alpine
+		env:
+		POSTGRES_USER: test_user
+		POSTGRES_PASSWORD: test_pass
+		POSTGRES_DB: test_db
+		ports:
+		- 5432:5432
+		options: >-
+		--health-cmd pg_isready
+		--health-interval 10s
+		--health-timeout 5s
+		--health-retries 5
+		
+		steps:
+		- uses: actions/checkout@v4
+		
+		- name: Set up JDK 17
+		if: matrix.language == 'java'
+		uses: actions/setup-java@v4
+		with:
+		java-version: '17'
+		distribution: 'temurin'
+		cache: 'maven'
+		
+		- name: Build & Test Spring Boot
+		if: matrix.language == 'java'
+		working-directory: spring-boot-backend
+		run: |
+		mvn clean test \
+		-Dspring.datasource.url=jdbc:postgresql://localhost:5432/test_db \
+		-Dspring.datasource.username=test_user \
+		-Dspring.datasource.password=test_pass \
+		-Dspring.jpa.hibernate.ddl-auto=create-drop
+		
+		- name: Set up Python 3.11
+		if: matrix.language == 'python'
+		uses: actions/setup-python@v5
+		with:
+		python-version: '3.11'
+		cache: 'pip'
+		
+		- name: Install dependencies
+		if: matrix.language == 'python'
+		working-directory: pyspark-jobs
+		run: pip install -r requirements.txt
+		
+		- name: Run PySpark tests
+		if: matrix.language == 'python'
+		working-directory: pyspark-jobs
+		run: pytest tests/
+	\end{lstlisting}
+	
+	\section{Die wichtigsten Bausteine erklärt}
+	
+	\begin{description}[style=nextline]
+		\item[\texttt{on:}] Wann soll die Pipeline laufen? Hier: bei jedem Push und Pull Request auf \texttt{main}.
+		\item[\texttt{strategy.matrix:}] Wir lassen zwei Jobs parallel laufen: einen für Java, einen für Python.
+		\item[\texttt{services.postgres:}] Startet automatisch eine PostgreSQL-Datenbank im Hintergrund.
+		\item[\texttt{actions/checkout@v4:}] Lädt unseren Code in die virtuelle Maschine.
+		\item[\texttt{actions/setup-java@v4:}] Installiert Java 17.
+		\item[\texttt{actions/setup-python@v5:}] Installiert Python 3.11.
+		\item[\texttt{cache:}] Speichert Abhängigkeiten zwischen Builds, damit alles schneller geht.
+		\item[\texttt{working-directory:}] Sagt, in welchem Ordner der Befehl ausgeführt wird.
+	\end{description}
+	
+	\begin{tippbox}{Pipeline lesen lernen}
+		Wenn die Pipeline rot ist, klicke auf den fehlgeschlagenen Job. Dort siehst du genau, welcher Schritt und welche Zeile den Fehler verursacht hat. Meistens ist es eine Kleinigkeit: eine vergessene Abhängigkeit, ein Tippfehler oder eine fehlende Datenbanktabelle.
+	\end{tippbox}
+	
+	% ============================================================
+	\chapter{Dein erster Beitrag}
+	% ============================================================
+	
+	\section{Die ersten Schritte als Anfänger}
+	
+	\begin{aufgabebox}{Hello World}
+		Erstelle einen neuen Endpunkt \texttt{/api/hello}, der \enquote{Hallo Welt} zurückgibt. Schreibe einen Test dafür und pushe ihn. Schau zu, wie die Pipeline läuft.
+	\end{aufgabebox}
+	
+	\begin{aufgabebox}{Datenbank füllen}
+		Schreibe ein PySpark-Skript, das eine kleine CSV-Datei mit 10 Zeilen in die Tabelle \texttt{messwerte} schreibt. Prüfe danach mit \texttt{psql}, ob die Daten angekommen sind.
+	\end{aufgabebox}
+	
+	\begin{aufgabebox}{Neues Feature im Branch}
+		Lege einen Branch \texttt{feature/mittelwert} an. Implementiere einen Endpunkt, der den Mittelwert aller Messwerte berechnet. Öffne einen Pull Request. Merge erst, wenn die Pipeline grün ist.
+	\end{aufgabebox}
+	
+	\section{Häufige Fehler und Lösungen}
+	
+	\begin{center}
+		\begin{tabular}{@{}p{0.45\linewidth}p{0.45\linewidth}@{}}
+			\toprule
+			\textbf{Fehler} & \textbf{Lösung} \\
+			\midrule
+			\texttt{Connection refused} zur DB & Läuft der PostgreSQL-Service? Port 5432 frei? \\
+			\texttt{ClassNotFoundException} & Maven-Abhängigkeit fehlt in \texttt{pom.xml} \\
+			\texttt{ModuleNotFoundError} & \texttt{pip install -r requirements.txt} vergessen \\
+			Pipeline rot, aber lokal grün & Unterschiedliche Java-/Python-Version? In \texttt{ci.yml} prüfen \\
+			\texttt{permission denied} bei Git & SSH-Key oder Token einrichten \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	% ============================================================
+	\appendix
+	\chapter{Cheat-Sheets}
+	% ============================================================
+	
+	\section{Git-Befehle}
+	
+	\begin{center}
+		\begin{tabular}{@{}ll@{}}
+			\toprule
+			\textbf{Befehl} & \textbf{Bedeutung} \\
+			\midrule
+			\texttt{git status} & Was hat sich geändert? \\
+			\texttt{git add .} & Alle Änderungen vormerken \\
+			\texttt{git commit -m "..."} & Eintrag im Logbuch \\
+			\texttt{git push} & Ins Internet schicken \\
+			\texttt{git pull} & Neueste Änderungen holen \\
+			\texttt{git checkout -b feature/x} & Neuen Branch anlegen \\
+			\texttt{git merge feature/x} & Branch zusammenführen \\
+			\texttt{git log --oneline} & Logbuch anzeigen \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\section{Docker-Befehle}
+	
+	\begin{center}
+		\begin{tabular}{@{}ll@{}}
+			\toprule
+			\textbf{Befehl} & \textbf{Bedeutung} \\
+			\midrule
+			\texttt{docker-compose up -d} & Container starten \\
+			\texttt{docker-compose down} & Container stoppen \\
+			\texttt{docker-compose logs -f} & Logs anzeigen \\
+			\texttt{docker ps} & Laufende Container anzeigen \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\section{Maven-Befehle}
+	
+	\begin{center}
+		\begin{tabular}{@{}ll@{}}
+			\toprule
+			\textbf{Befehl} & \textbf{Bedeutung} \\
+			\midrule
+			\texttt{mvn clean} & Aufräumen \\
+			\texttt{mvn compile} & Kompilieren \\
+			\texttt{mvn test} & Tests ausführen \\
+			\texttt{mvn spring-boot:run} & App starten \\
+			\texttt{mvn package} & JAR bauen \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	
+	\section{Weiterführende Links}
+	
+	\begin{itemize}[leftmargin=*]
+		\item Git-Buch (deutsch): \url{https://git-scm.com/book/de/v2}
+		\item Spring Boot Guides: \url{https://spring.io/guides}
+		\item PySpark Dokumentation: \url{https://spark.apache.org/docs/latest/api/python/}
+		\item PostgreSQL Tutorial: \url{https://www.postgresql.org/docs/current/tutorial.html}
+		\item GitHub Actions Dokumentation: \url{https://docs.github.com/actions}
+	\end{itemize}
+	
+\end{document}

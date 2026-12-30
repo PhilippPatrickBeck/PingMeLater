@@ -1,0 +1,61 @@
+# ============================================================
+# LaTeX – Build-Artefakte (werden bei jedem Kompilieren neu erzeugt)
+# ============================================================
+
+# Hilfsdateien für Querverweise und Inhaltsverzeichnis
+*.aux
+*.toc
+*.lof      # List of Figures
+*.lot      # List of Tables
+*.out
+*.bbl      # BibTeX-Ausgabe
+*.blg      # BibTeX-Log
+*.bcf      # Biber-Konfiguration
+*.run.xml  # Biber-Laufdatei
+*.synctex.gz
+*.synctex(busy)
+*.fdb_latexmk
+*.fls
+*.nav
+*.snm
+*.vrb
+*.idx
+*.ilg
+*.ind
+*.glo
+*.gls
+*.glg
+*.ist
+
+# Kompilierte Dokumente (bei Bedarf einkommentieren)
+*.pdf
+*.dvi
+*.ps
+*.xdv
+
+# LaTeX-Fehlerprotokolle
+*.log
+
+# ============================================================
+# Editor- und IDE-Dateien
+# ============================================================
+.texmaker*
+texstudio*.ini
+*.kilepr
+*.swp
+*~
+.vscode/
+.idea/
+
+# ============================================================
+# Betriebssystem
+# ============================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+# Optional: Zwischenordner für Build-Ausgaben
+# ============================================================
+build/
+out/
