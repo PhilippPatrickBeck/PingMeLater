@@ -1,0 +1,297 @@
+% !TEX program = pdflatex
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ---------- Pakete ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{pifont}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric}
+\usepackage{csquotes}
+
+% ---------- Theme ----------
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamercolor{structure}{fg=blue!60!black}
+\setbeamercolor{block title}{bg=blue!15,fg=black}
+\setbeamercolor{block body}{bg=blue!5,fg=black}
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+
+% ---------- Symbole ----------
+\newcommand{\ok}{\textcolor{green!50!black}{\ding{51}}}
+\newcommand{\todo}{\textcolor{red!70!black}{\ding{55}}}
+
+% ---------- Titel ----------
+\title[Vom Mathe-Beweis zur Datenplattform]{Vom Mathe-Beweis zur Datenplattform}
+\subtitle{Wie aus einer schwierigen Uni-Idee echte Software für Versicherungen wird -- erklärt für Schüler}
+\author{Projektvorstellung}
+\date{\today}
+
+\begin{document}
+	
+	% ============================================================
+	\begin{frame}
+		\titlepage
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Worum geht es heute?}
+		\begin{enumerate}
+			\item Ein schwieriges Mathe-Problem: Unendliche Reihen in Banachräumen
+			\item Ein Frust-Moment im Chat -- und die Idee für einen KI-Mathe-Helfer
+			\item Die vier Bausteine moderner Software (für Einsteiger erklärt)
+			\item Warum Versicherungen genau dieselbe Mathematik brauchen
+			\item Wie ein Team mit Git, Tests und Automatik sauber arbeitet
+			\item Was du für Studium, Ausbildung und eigene Projekte mitnimmst
+		\end{enumerate}
+	\end{frame}
+	
+	% ============================================================
+	\section{1. Das Mathe-Rätsel}
+	
+	\begin{frame}{Unendlich viele Zahlen addieren -- geht das?}
+		\begin{block}{Die Grundfrage}
+			Wenn man unendlich viele Zahlen aufsummiert (\(\sum_{i=1}^{\infty} x_i\)), darf man sie dann beliebig umsortieren?
+		\end{block}
+		
+		\vspace{0.2cm}
+		\small
+		\begin{itemize}
+			\item \textbf{Brav (unbedingt konvergent):} Reihenfolge egal -- das Ergebnis bleibt gleich.
+			\item \textbf{Frech (bedingt konvergent):} Reihenfolge ändert alles! (Riemannscher Umordnungssatz: In \(\mathbb{R}\) kann jede Zahl herauskommen.)
+			\item \textbf{Mehr Dimensionen (Banachräume):} Alle möglichen Ergebnisse bilden keinen ganzen Raum, sondern einen verschobenen Unterraum \(s + U\) (Satz von Lévy-Steinitz).
+		\end{itemize}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Warum das schwer ist: Der Chat-Moment}
+		\begin{columns}[T]
+			\begin{column}{0.52\linewidth}
+				\begin{block}{5. Januar 2021}
+					\small
+					\enquote{Ich schaffs einfach nicht die Ungleichung zu beweisen --.-}\\[0.3em]
+					Dazu ein Foto vom \textbf{Steinitz-Theorem 3.3.1}: Abschätzungen mit Erwartungswert \(\mathbb{E}(\|\sum r_i x_i\|)\).
+				\end{block}
+			\end{column}
+			\begin{column}{0.44\linewidth}
+				\begin{exampleblock}{Antwort im Chat}
+					\small
+					Einfache Gegenbeispiele:\\
+					\(n=2,\ m=3\), \(x_1=1,\ x_2=x_3=0\)\\
+					Banachraum \(\mathbb{R}\), \(\varepsilon\)-Definition\\
+					\(\Rightarrow\) Erst kleine Fälle prüfen, dann allgemein beweisen!
+				\end{exampleblock}
+			\end{column}
+		\end{columns}
+		
+		\vspace{0.3cm}
+		\begin{alertblock}{Erkenntnis}
+			Beweise in unendlichen Dimensionen sind extrem mühsam und fehleranfällig. Genau hier entsteht die Idee: Kann Software beim symbolischen Rechnen helfen?
+		\end{alertblock}
+	\end{frame}
+	
+	% ============================================================
+	\section{2. Die KI-Idee: SymbolMind / PingMeLater}
+	
+	\begin{frame}{Von der Frustration zur Software-Idee}
+		\begin{block}{PingMeLater / SymbolMind}
+			Ein System, das symbolische Mathematik prüft und Herleitungen nachvollziehbar macht -- \enquote{ping mich später, wenn der Beweis fertig geprüft ist}.
+		\end{block}
+		
+		\vspace{0.2cm}
+		\small
+		\begin{itemize}
+			\item Terme umformen, Ableitungen prüfen, Reihen klassifizieren
+			\item LaTeX-Ausgabe für Übungsblätter und Skripte
+			\item Kombination aus klassischer Computeralgebra (SymPy) und KI-Unterstützung
+		\end{itemize}
+		
+		\vspace{0.2cm}
+		\begin{exampleblock}{Warum passt das zur Masterarbeit?}
+			Die Masterarbeit liefert die mathematische Wahrheit über Reihenumordnung. SymbolMind soll genau dieses Wissen automatisiert anwendbar machen.
+		\end{exampleblock}
+	\end{frame}
+	
+	% ============================================================
+	\section{3. Die vier Bausteine}
+	
+	\begin{frame}{Moderne Software einfach erklärt}
+		\begin{center}
+			\small
+			\begin{tabular}{@{}l p{0.68\linewidth}@{}}
+				\toprule
+				\textbf{Baustein} & \textbf{Rolle im System} \\
+				\midrule
+				PostgreSQL & Das sichere Archiv (Datenbank) für Verträge und Ergebnisse \\
+				Spring Boot (Java) & Der Empfang: nimmt Anfragen entgegen und antwortet \\
+				Apache Spark & Die Fließband-Fabrik für riesige Datenmengen \\
+				Python & Der Dirigent: steuert Abläufe und wertet aus \\
+				Git & Das Logbuch: wer hat wann was geändert? \\
+				\bottomrule
+			\end{tabular}
+		\end{center}
+		
+		\vspace{0.2cm}
+		\begin{block}{Analogie}
+			Stell dir eine Bibliothek vor: PostgreSQL ist das Regal, Spring Boot ist der Schalter, Spark ist der Sortierroboter und Python ist der Bibliothekar, der alles koordiniert.
+		\end{block}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{So arbeiten die Bausteine zusammen}
+		\begin{center}
+			\begin{tikzpicture}[
+				scale=0.85, transform shape,
+				node distance=1.1cm and 1.3cm,
+				box/.style={rectangle, draw, rounded corners, fill=blue!8,
+					minimum width=2.9cm, minimum height=1.1cm,
+					align=center, font=\small},
+				arr/.style={-{Latex[length=3mm]}, thick}
+				]
+				\node[box] (daten) {Rohdaten\\CSV / Quellen};
+				\node[box, right=of daten] (spark) {Spark\\prüft \& rechnet};
+				\node[box, right=of spark] (pg) {PostgreSQL\\speichert};
+				\node[box, below=of pg] (api) {Spring Boot\\API};
+				\node[box, left=of api] (nutzer) {Apps / Nutzer};
+				
+				\draw[arr] (daten) -- (spark);
+				\draw[arr] (spark) -- (pg);
+				\draw[arr] (pg) -- (api);
+				\draw[arr] (api) -- (nutzer);
+			\end{tikzpicture}
+		\end{center}
+		
+		\vspace{0.2cm}
+		\small
+		\begin{itemize}
+			\item Daten kommen herein, werden geprüft und verarbeitet.
+			\item Ergebnisse landen sicher in der Datenbank.
+			\item Über eine Schnittstelle (API) können Apps sie abrufen.
+		\end{itemize}
+	\end{frame}
+	
+	% ============================================================
+	\section{4. Warum Versicherungen?}
+	
+	\begin{frame}{Versicherung = angewandte Reihenmathematik}
+		\begin{block}{Lebensversicherung als unendliche Reihe}
+			Der Barwert eines Vertrags ist im Kern eine Reihe:
+			\[
+			\sum_{t=1}^{\infty} v^t \cdot p_t \cdot B_t
+			\]
+			(\(v\): Abzinsung, \(p_t\): Wahrscheinlichkeit, \(B_t\): Leistung)
+		\end{block}
+		
+		\vspace{0.2cm}
+		\small
+		\begin{itemize}
+			\item Millionen Verträge müssen nach Tarif, Sparte und Kollektiv \textbf{gruppiert und umgeordnet} werden.
+			\item Die Ergebnisse müssen \textbf{konvergieren}, \textbf{reproduzierbar} und \textbf{revisionssicher} sein.
+			\item Genau das ist die Brücke: Die Theorie aus der Masterarbeit sichert die Praxis in der Software.
+		\end{itemize}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Praxisbeispiel: Beitragsänderung}
+		\begin{enumerate}
+			\item Kunde möchte den Beitrag anpassen.
+			\item Die Änderung wird erfasst.
+			\item Die Plattform prüft die Daten und rechnet den neuen Beitrag.
+			\item Bestätigung und Schreiben werden automatisch vorbereitet.
+			\item Der Status ist jederzeit nachvollziehbar.
+		\end{enumerate}
+		
+		\vspace{0.2cm}
+		\begin{exampleblock}{Umfeld}
+			Solche Systeme laufen z.\,B.\ im Umfeld von \textbf{msg.Life} (Bestandsverwaltung Leben/Rente) und modernen \textbf{Allianz}-Datenplattformen (Java, Spring Boot, PostgreSQL, Spark).
+		\end{exampleblock}
+	\end{frame}
+	
+	% ============================================================
+	\section{5. Wie Profis arbeiten}
+	
+	\begin{frame}{Git, Tests und Automatik für Einsteiger}
+		\small
+		\begin{itemize}
+			\item \ok{} \textbf{Git:} Jede Änderung wird protokolliert -- wie eine Zeitmaschine für Code.
+			\item \ok{} \textbf{Tests:} Kleine Programme prüfen automatisch, ob alles funktioniert.
+			\item \ok{} \textbf{GitHub Actions:} Bei jedem Push läuft eine Pipeline und zeigt grün (\ok) oder rot (\todo).
+			\item \ok{} \textbf{Docker:} Programme kommen als fertige Pakete (Container) -- läuft überall gleich.
+			\item \ok{} \textbf{Datenqualität:} Fehlerhafte Zeilen werden nicht stillschweigend verarbeitet, sondern aussortiert oder gemeldet.
+		\end{itemize}
+		
+		\vspace{0.2cm}
+		\begin{block}{Merksatz}
+			Nicht der clevere Einzeiler gewinnt, sondern das System, das Fehler früh erkennt und nachvollziehbar bleibt.
+		\end{block}
+	\end{frame}
+	
+	% ============================================================
+	\section{6. Was du mitnimmst}
+	
+	\begin{frame}{Chancen für dich: Mathe + Informatik}
+		\begin{itemize}
+			\item \textbf{Mathematik ist kein Selbstzweck:} Reihen, Wahrscheinlichkeiten und Stabilität stecken in jeder Versicherung und jeder Datenanalyse.
+			\item \textbf{Programmieren ist Handwerk:} Man lernt es durch kleine Projekte, Fehler und Wiederholung.
+			\item \textbf{Berufsfelder:} Softwareentwicklung, Data Engineering, Aktuariat, KI / Scientific Computing.
+		\end{itemize}
+		
+		\vspace{0.2cm}
+		\begin{block}{Dein erster Schritt}
+			Such dir ein kleines Problem (z.\,B.\ Notenrechner, Quiz, Mathe-Helfer), nutze Git, schreibe einen Test und lass eine einfache Pipeline laufen. Genau so beginnt auch ein großes Projekt.
+		\end{block}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Zusammenfassung: Der rote Faden}
+		\begin{center}
+			\begin{tikzpicture}[
+				scale=0.78, transform shape,
+				node distance=0.9cm and 0.9cm,
+				stage/.style={rectangle, draw, rounded corners, fill=green!8,
+					minimum width=2.5cm, minimum height=1.2cm,
+					align=center, font=\footnotesize},
+				arr/.style={-{Latex[length=2.5mm]}, thick}
+				]
+				\node[stage] (a) {Uni-Mathe\\Reihen \&\\Banachräume};
+				\node[stage, right=of a] (b) {Chat-Frust\\\& Beweis-\\problem};
+				\node[stage, right=of b] (c) {Idee:\\SymbolMind\\/ PingMeLater};
+				\node[stage, below=of c] (d) {Technik:\\Spring Boot,\\Spark, PostgreSQL};
+				\node[stage, left=of d] (e) {Anwendung:\\Versicherung\\msg.Life / Allianz};
+				\node[stage, left=of e] (f) {Nutzen:\\schnell, sicher,\\verlässlich};
+				
+				\draw[arr] (a) -- (b);
+				\draw[arr] (b) -- (c);
+				\draw[arr] (c) -- (d);
+				\draw[arr] (d) -- (e);
+				\draw[arr] (e) -- (f);
+			\end{tikzpicture}
+		\end{center}
+		
+		\vspace{0.1cm}
+		\begin{block}{Kernsatz}
+			Ob unendliche Reihe oder Millionen Verträge: Entscheidend ist, dass Verarbeitung \textbf{sicher, geordnet und nachvollziehbar} abläuft.
+		\end{block}
+	\end{frame}
+	
+	% ============================================================
+	\begin{frame}{Fragen?}
+		\begin{center}
+			\Huge Fragen?
+		\end{center}
+		\vspace{0.4cm}
+		\begin{center}
+			\small
+			Vielen Dank fürs Zuhören!
+		\end{center}
+	\end{frame}
+	
+\end{document}
