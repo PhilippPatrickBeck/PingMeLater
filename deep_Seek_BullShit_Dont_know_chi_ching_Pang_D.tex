@@ -1,0 +1,111 @@
+% !TEX program = pdflatex
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{amssymb}
+\usepackage{csquotes}
+
+\usetheme{Madrid}
+\setbeamertemplate{navigation symbols}{}
+
+\title[Vom Mathe-Beweis zur Datenplattform]{Vom Mathe-Beweis zur Datenplattform}
+\subtitle{Wie aus einer Uni-Idee echte Software für Versicherungen wird}
+\author{Projektvorstellung}
+\date{\today}
+
+\begin{document}
+	
+	\begin{frame}
+		\titlepage
+	\end{frame}
+	
+	\begin{frame}{Worum geht es?}
+		\begin{itemize}
+			\item Unendliche Reihen in der Mathematik (Banachräume)
+			\item Ein schwieriger Beweis im Uni-Alltag
+			\item Die Idee für einen KI-Mathe-Helfer (SymbolMind / PingMeLater)
+			\item Moderne Software-Bausteine: Spring Boot, Spark, PostgreSQL, Python
+			\item Warum Versicherungen genau diese Mathematik und Technik brauchen
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Das Mathe-Rätsel: Unendliche Reihen}
+		\begin{itemize}
+			\item Unendlich viele Zahlen addieren: Darf man sie umsortieren?
+			\item Unbedingt konvergent: Reihenfolge egal, Ergebnis bleibt gleich.
+			\item Bedingt konvergent: Reihenfolge ändert das Ergebnis (in \(\mathbb{R}\) ist sogar jede Zahl möglich).
+			\item In höheren Dimensionen (Banachräumen): Mögliche Ergebnisse bilden einen affinen Unterraum \(s + U\) (Satz von Lévy-Steinitz).
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Der Frust-Moment im Chat (2021)}
+		\begin{itemize}
+			\item \enquote{Ich schaffs einfach nicht die Ungleichung zu beweisen.}
+			\item Beweis-Idee aus dem Satz von Steinitz mit Erwartungswerten.
+			\item Lösungshinweis im Chat: Erst kleine Beispiele (\(n=2, m=3\)) prüfen, dann allgemein formulieren.
+			\item Erkenntnis: Solche Beweise sind extrem fehleranfällig und mühsam.
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Die Idee: SymbolMind / PingMeLater}
+		\begin{itemize}
+			\item Ein System, das symbolische Mathematik prüft und Herleitungen nachvollziehbar macht.
+			\item Kombination aus Computeralgebra (Python/SymPy) und KI-Unterstützung.
+			\item Ziel: Studierende und Lehrende entlasten, Fehler früh finden.
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Die vier Software-Bausteine}
+		\begin{itemize}
+			\item \textbf{PostgreSQL:} Sichere Datenbank (das Archiv).
+			\item \textbf{Spring Boot (Java):} REST-API (der Empfang für Anfragen).
+			\item \textbf{Apache Spark:} Verarbeitung großer Datenmengen (die Fabrik).
+			\item \textbf{Python:} Steuerung, Auswertung, KI-Anbindung (der Dirigent).
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Warum Versicherungen?}
+		\begin{itemize}
+			\item Lebensversicherung = angewandte Reihenmathematik (Barwerte, Beiträge, Leistungen).
+			\item Millionen Verträge müssen nach Sparte und Tarif gruppiert und berechnet werden.
+			\item Ergebnisse müssen konvergieren, reproduzierbar und revisionssicher sein.
+			\item Einsatzfelder: z.\,B. Bestandsverwaltung (msg.Life) und Datenplattformen (Allianz).
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Wie Profis arbeiten}
+		\begin{itemize}
+			\item \textbf{Git:} Versionierung (wer hat wann was geändert?).
+			\item \textbf{Tests:} Automatische Prüfung, ob der Code funktioniert.
+			\item \textbf{CI/CD (GitHub Actions):} Bei jedem Push läuft die Prüfung automatisch.
+			\item \textbf{Docker:} Programme laufen überall gleich in Containern.
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Der rote Faden}
+		\begin{enumerate}
+			\item Uni-Mathe: Reihen und Banachräume
+			\item Chat-Frust beim Beweis
+			\item Idee: KI-Mathe-Helfer (SymbolMind)
+			\item Technik: Spring Boot, Spark, PostgreSQL, Python
+			\item Anwendung: Versicherungsplattform
+			\item Nutzen: schnell, sicher, nachvollziehbar
+		\end{enumerate}
+	\end{frame}
+	
+	\begin{frame}{Fazit und Mitnahme}
+		\begin{itemize}
+			\item Mathematik ist die Grundlage für Datenanalyse und Versicherungen.
+			\item Programmieren lernt man durch kleine Projekte und Fehler.
+			\item Erster Schritt: kleines eigenes Projekt mit Git und einem einfachen Test bauen.
+		\end{itemize}
+	\end{frame}
+	
+	\begin{frame}{Fragen?}
+		\centering
+		\Huge Fragen?
+	\end{frame}
+	
+\end{document}
